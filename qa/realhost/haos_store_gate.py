@@ -466,7 +466,7 @@ async def gate():
         assert offered.get('version_latest') == VERSION, 'STORE_DOES_NOT_OFFER_0_1_18'
         assert offered.get('available') is True and offered.get('stage') == 'stable', 'STORE_ENTRY_NOT_STABLE_OR_AVAILABLE'
         checks.add('woow_store_added_and_offers_code_server', repository=repo.get('slug'), slug=SLUG, version=VERSION,
-                   stage=offered.get('stage'), arch=offered.get('arch'))
+                   catalogStage=offered.get('stage'), arch=offered.get('arch'))
 
         stage = 'store_install'
         identity = common.ghcr_identity(IMAGE_REPO, VERSION, 'amd64')
