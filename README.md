@@ -8,7 +8,7 @@ Agent Connect 與 Omnigent 插件、三站配對及連線設定見 [CONNECTORS.m
 [![Podman](https://img.shields.io/badge/Podman-%E2%89%A54.9%20rootless-892CA0)](https://podman.io)
 [![Quadlet](https://img.shields.io/badge/units-Quadlet%20%2B%20systemd-orange)](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html)
 [![code-server](https://img.shields.io/badge/code--server-4.139.1-blueviolet)](https://github.com/coder/code-server)
-[![pi-coding-agent](https://img.shields.io/badge/pi--coding--agent-0.99.1-blue)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
+[![pi-coding-agent](https://img.shields.io/badge/pi--coding--agent-1.7.0-blue)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 [![ACP](https://img.shields.io/badge/ACP%20client-formulahendry.acp--client%400.2.0-green)](https://open-vsx.org/extension/formulahendry/acp-client)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -34,9 +34,9 @@ cross-platform contract.
 |---|---|
 | **UI** | `http://127.0.0.1:18443` — password-gated, loopback by default (SSH forward, optional tailscale sidecar, or a proxy on the same host) |
 | **IDE** | VS Code (via code-server 4.139.1), OpenVSX extensions |
-| **Agent** | pi 0.99.1 available in the ACP right-side chat panel, and as `pi` on the terminal PATH |
-| **Claude Code** | Claude Code 2.1.285: `claude` on the terminal PATH, a second **Claude Code** agent in the ACP chat panel (`claude-agent-acp` 0.84.0), and the official extension. One `claude` login (or `ANTHROPIC_API_KEY`) serves all three; its state lives in `/data/pi-agent/claude` on the pi volume |
-| **Codex** | Codex CLI 0.167.0 in the terminal and `codex-acp` 2.6.0 as a separate ACP sidebar agent. One `codex login` serves both; its private state is backed up under `/data/pi-agent/codex` (`CODEX_HOME`). Pi's `openai-codex` login remains separate. |
+| **Agent** | pi 1.7.0 available in the ACP right-side chat panel, and as `pi` on the terminal PATH |
+| **Claude Code** | Claude Code 2.1.331: `claude` on the terminal PATH, a second **Claude Code** agent in the ACP chat panel (`claude-agent-acp` 0.114.0), and the official extension. One `claude` login (or `ANTHROPIC_API_KEY`) serves all three; its state lives in `/data/pi-agent/claude` on the pi volume |
+| **Codex** | Codex CLI 0.172.0 in the terminal and `codex-acp` 2.12.1 as a separate ACP sidebar agent. One `codex login` serves both; its private state is backed up under `/data/pi-agent/codex` (`CODEX_HOME`). Pi's `openai-codex` login remains separate. |
 | **Workspace** | Host `~/Desktop` bind-mounted at `/workspace` — edit files and they land back on the host owned by you |
 | **Persistence** | Pi state, IDE settings, and user-installed VS Code extensions live in separate private volumes (`woow-code-server-pi-data`, `woow-code-server-ide`, `woow-code-server-extensions`) and survive container recreation. Runtime `npm install -g` still lives in the image's writable layer; for a persistent CLI, use `npm install -g --prefix /data/pi-agent/npm-global <pkg>` (that bin dir is on `PATH`). |
 | **Supervision** | `systemd --user` via Quadlet, `Restart=always`, 30s healthcheck timer |
