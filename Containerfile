@@ -87,20 +87,28 @@ RUN apt-get update \
  && ln -sf /usr/bin/python3 /usr/local/bin/python
 
 # --- pi CLI + ACP adapter ------------------------------------------------
-# pi is pinned to 0.99.1 — the version PARITY_CONTRACT.md (v1.1) locks
-# across all three code-server deployments (podman/HA/k3s), verified
-# end-to-end with pi-acp 0.0.34 + acp-client 0.2.0. Bump all three repos
-# together; see PARITY_CONTRACT.md §2.1 and §8 before changing.
+# pi and pi-acp are pinned to the versions PARITY_CONTRACT.md (1.4) locks
+# across all three code-server deployments (podman/HA/k3s). Bump all three
+# repos together; see PARITY_CONTRACT.md §2.1 and §8 before changing.
 #
-# pi-acp is on 0.0.34 (current head; the package is 0.0.x, expect churn).
-# It spawns `pi --mode rpc` internally and bridges to ACP JSON-RPC over
-# stdio, which is what the ACP Client extension consumes.
-ARG PI_CODING_AGENT_VERSION=0.99.1
-ARG PI_ACP_VERSION=0.0.34
-RUN npm install -g --omit=dev --no-fund --no-audit \
-      "@earendil-works/pi-coding-agent@${PI_CODING_AGENT_VERSION}" \
-      "pi-acp@${PI_ACP_VERSION}" \
- && test "$(pi --version)" = "${PI_CODING_AGENT_VERSION}"
+# Since contract 1.4 they install with `npm ci` from their own lockfile in
+# /opt/woow-pi (a §2.4 shared file), not with an unpinned `npm install -g`:
+# pi 1.0.1 stopped shipping npm-shrinkwrap.json, so a global install would
+# let every indirect dependency float with the build date. The Codex tools
+# keep their separate lockfile in /opt/woow-agent-tools. /usr/local/bin is on
+# the PATH /etc/profile sets for login shells, like the codex links below.
+#
+# pi-acp spawns `pi --mode rpc` (found on PATH) and bridges it to ACP
+# JSON-RPC over stdio, which is what the ACP Client extension consumes.
+ARG PI_CODING_AGENT_VERSION=1.7.0
+ARG PI_ACP_VERSION=0.0.35
+COPY rootfs/opt/woow-pi/package*.json /opt/woow-pi/
+RUN npm ci --prefix /opt/woow-pi --omit=dev --no-fund --no-audit \
+ && ln -sf /opt/woow-pi/node_modules/.bin/pi /usr/local/bin/pi \
+ && ln -sf /opt/woow-pi/node_modules/.bin/pi-acp /usr/local/bin/pi-acp \
+ && test "$(pi --version)" = "${PI_CODING_AGENT_VERSION}" \
+ && test "$(jq -r .version /opt/woow-pi/node_modules/pi-acp/package.json)" = "${PI_ACP_VERSION}" \
+ && command -v pi-acp >/dev/null
 
 # --- Claude Code CLI + its ACP adapter (PARITY_CONTRACT.md v1.1) -----------
 # Claude Code joins pi as a second agent on all three deployments:
@@ -114,8 +122,8 @@ RUN npm install -g --omit=dev --no-fund --no-audit \
 # All three read one state dir, CLAUDE_CONFIG_DIR=/data/pi-agent/claude on
 # the persistent pi volume, so one `claude` login serves the terminal, the
 # sidebar and the extension, and survives a container recreate.
-ARG CLAUDE_CODE_VERSION=2.1.285
-ARG CLAUDE_AGENT_ACP_VERSION=0.84.0
+ARG CLAUDE_CODE_VERSION=2.1.331
+ARG CLAUDE_AGENT_ACP_VERSION=0.114.0
 RUN npm install -g --omit=dev --no-fund --no-audit \
       "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
       "@agentclientprotocol/claude-agent-acp@${CLAUDE_AGENT_ACP_VERSION}" \
@@ -129,8 +137,8 @@ ENV CLAUDE_CONFIG_DIR=/data/pi-agent/claude \
     DISABLE_AUTOUPDATER=1
 
 # Codex CLI and ACP versions are locked with the shared tools below.
-ARG CODEX_CLI_VERSION=0.167.0
-ARG CODEX_ACP_VERSION=2.6.0
+ARG CODEX_CLI_VERSION=0.172.0
+ARG CODEX_ACP_VERSION=2.12.1
 
 # --- Stop silent Unicode-space path corruption ---------------------------
 # pi folds U+00A0, U+2000-200A, U+202F, U+205F and U+3000 to an ASCII space
@@ -170,7 +178,8 @@ ARG CODEX_ACP_VERSION=2.6.0
 # script fails the build on any hunk that does not match exactly once, on an
 # unrecognised file, and when a required shape (module core tools, bundle
 # core tools) is missing from the list — that replaced the old ">= 2
-# path-utils.js" count, which pi 1.x would fail for the wrong reason.
+# path-utils.js" count; pi 1.x has a single path-utils.js and one bundle chunk
+# (checked on 1.7.0 for contract 1.4: both hunks still apply).
 # f1-verify.mjs then runs in the build too, driving the bundle's own
 # read/write/edit tools; tests/smoke-pi-integration.sh runs it again live.
 #
@@ -182,7 +191,7 @@ ARG CODEX_ACP_VERSION=2.6.0
 # is still caught: the script refuses a list with no bundle chunk.
 COPY patches/ /opt/patches/
 RUN set -eu; \
-    ROOT=/usr/lib/node_modules/@earendil-works; \
+    ROOT=/opt/woow-pi/node_modules/@earendil-works; \
     { find "${ROOT}" -path '*/dist/*/tools/path-utils.js' -print0; \
       find "${ROOT}" -path '*/pi-coding-agent/dist/bundle/chunks/*.js' \
         -exec grep -lZE 'function (resolveToCwd|normalizeToolPath)\(' {} +; } \
@@ -192,10 +201,11 @@ RUN set -eu; \
 # --- npm global prefix, for RUNTIME installs only -------------------------
 # Deliberately declared AFTER pi/pi-acp are installed above, not before.
 #
-# pi and pi-acp must install through npm's DEFAULT prefix (/usr), because
-# that puts their launchers in /usr/bin — the only bin dir that survives
+# The build-time CLIs must have launchers in a bin dir that survives
 # /etc/profile, which unconditionally overwrites PATH for every LOGIN shell
-# (and code-server's integrated terminal is a login shell). An earlier
+# (and code-server's integrated terminal is a login shell): /usr/bin for
+# Claude Code (npm's default prefix), /usr/local/bin for the pi and Codex
+# links into their lockfile directories. An earlier
 # attempt at this fix set NPM_CONFIG_PREFIX before the install; `pi` then
 # resolved fine in a non-login shell via the image ENV and vanished with
 # "command not found" the moment anyone opened a terminal — which would
@@ -343,7 +353,7 @@ RUN ln -sfn /data/pi-agent/home/.pi /home/coder/.pi \
 # arch. It runs the same Claude Code and reads the same CLAUDE_CONFIG_DIR
 # as the terminal `claude` and the sidebar's claude-agent-acp.
 ARG ACP_CLIENT_VERSION=0.2.0
-ARG CLAUDE_CODE_EXTENSION_VERSION=2.1.285
+ARG CLAUDE_CODE_EXTENSION_VERSION=2.1.331
 USER coder
 RUN SERVICE_URL=https://open-vsx.org/vscode/gallery \
     ITEM_URL=https://open-vsx.org/vscode/item \
