@@ -145,9 +145,9 @@ PaaS 對齊。頁面以這個帳號執行 [`scripts/settings.py`](scripts/settin
   `DOCKER_USER`、`ENTRYPOINTD`。
 - **維護動作「重設 pi 狀態（一次性）」**執行 [`scripts/reset-pi-state.sh`](scripts/reset-pi-state.sh)：刪除並重建
   pi 狀態 volume `woow-code-server-pi-data`（`/data/pi-agent`：pi、Claude Code、Codex 的登入、sessions、
-  skills、共用 MCP 設定、模型設定與 `npm -g` 安裝的工具），與 HA 外掛的 `reset_pi_state` 範圍相同。
-  code-server 執行中時會先停止、清空後再啟動並重新初始化；停止中則維持停止，下次啟動時才初始化。工作區、
-  IDE 設定與擴充套件、登入密碼、Tailscale 狀態都不受影響。無法復原，需要時先跑 `scripts/backup.sh`。
+  skills、共用 MCP 設定、模型設定，以及用 `--prefix /data/pi-agent/npm-global` 裝的 npm 工具），與 HA 外掛的
+  `reset_pi_state` 範圍相同。code-server 執行中時會先停止、清空後再啟動並重新初始化；停止中則維持停止，下次
+  啟動時才初始化。工作區、IDE 設定與擴充套件、登入密碼、Tailscale 狀態都不受影響。無法復原，需要時先跑 `scripts/backup.sh`。
 - AI 供應商金鑰與 Git Token 不在設定頁（三平台決定：只有 PaaS 提供）：在 IDE 終端機執行 `pi login`、
   `claude`、`codex login --device-auth` 登入。登入密碼也不在設定頁：用 `scripts/show-password.sh` 查看、
   `scripts/install.sh --rotate-password` 輪替。

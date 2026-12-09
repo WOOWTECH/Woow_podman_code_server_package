@@ -6,9 +6,10 @@
 #
 # Deletes the volume woow-code-server-pi-data, which is /data/pi-agent in the container: the
 # pi, Claude Code and Codex logins, sessions, skills, the shared MCP config, pi's settings and
-# models, and the tools installed with npm -g. The HA add-on removes exactly that directory
-# (rm -rf /data/pi-agent). Kept: the workspace, the IDE settings and user extensions (their
-# own volumes), the login password, the tailscale sidecar and its state, ~/.ssh, ~/.gitconfig.
+# models, and npm globals installed into /data/pi-agent/npm-global. The HA add-on removes the
+# same directory (rm -rf /data/pi-agent). Kept: the workspace, the IDE settings and user
+# extensions (their own volumes), the login password, the tailscale sidecar and its state,
+# ~/.ssh and ~/.gitconfig.
 #
 # A running code-server is stopped, the volume is removed and created again by its Quadlet
 # unit, and code-server is started: podman fills the empty volume from the image and pi-seed
@@ -34,7 +35,7 @@ yes=0
 while (($#)); do
   case $1 in
     --yes) yes=1 ;;
-    -h | --help) sed -n '2,21p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,22p' "$0"; exit 0 ;;
     *) ql_die "unknown option $1 (see --help)" ;;
   esac
   shift

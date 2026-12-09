@@ -156,8 +156,8 @@
     {
       "id": "reset-pi-state",
       "label": "重設 pi 狀態（一次性）",
-      "description": "清空這個部署的 /data/pi-agent（pi、Claude Code、Codex 的登入、sessions、skills、共用 MCP 設定、模型設定與 npm -g 安裝的工具）並重新初始化，與 HA 外掛的「重置 pi 狀態（一次性）」相同。code-server 執行中時會先停止、清空後再啟動；停止中則在下次啟動時重新建立。工作區檔案、IDE 設定與擴充套件、登入密碼不受影響。",
-      "confirm": "會永久刪除這個 code-server 的 pi 狀態（/data/pi-agent）：pi、Claude Code、Codex 的登入、對話紀錄（sessions）、skills、共用 MCP 設定、模型設定與 npm -g 安裝的工具，無法復原（需要時請先執行 scripts/backup.sh 備份）。code-server 會停止再啟動，期間約一分鐘無法使用；之後要在 IDE 終端機重新登入（pi login、claude、codex login）。工作區檔案、IDE 設定與擴充套件不受影響。確定要繼續？",
+      "description": "清空這個部署的 /data/pi-agent（pi、Claude Code、Codex 的登入、sessions、skills、共用 MCP 設定、模型設定，以及用 --prefix /data/pi-agent/npm-global 裝的 npm 工具）並重新初始化，與 HA 外掛的「重置 pi 狀態（一次性）」相同。code-server 執行中時會先停止、清空後再啟動；停止中則在下次啟動時重新建立。工作區檔案、IDE 設定與擴充套件、登入密碼不受影響。",
+      "confirm": "會永久刪除這個 code-server 的 pi 狀態（/data/pi-agent）：pi、Claude Code、Codex 的登入、對話紀錄（sessions）、skills、共用 MCP 設定、模型設定，以及裝在 /data/pi-agent/npm-global 的 npm 工具，無法復原（需要時請先執行 scripts/backup.sh 備份）。code-server 會停止再啟動，期間約一分鐘無法使用；之後要在 IDE 終端機重新登入（pi login、claude、codex login）。工作區檔案、IDE 設定與擴充套件不受影響。確定要繼續？",
       "argv": ["scripts/reset-pi-state.sh", "--yes"],
       "timeout": 1800
     }

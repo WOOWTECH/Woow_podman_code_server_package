@@ -161,9 +161,10 @@ removes it.
 - **The maintenance action "reset pi state (one-shot)"** runs
   [`scripts/reset-pi-state.sh`](scripts/reset-pi-state.sh): it deletes and recreates the pi state volume
   `woow-code-server-pi-data` (`/data/pi-agent`: the pi, Claude Code and Codex logins, sessions, skills, the
-  shared MCP config, pi's settings and models, and tools installed with `npm -g`), the same scope as the HA
-  add-on's `reset_pi_state`. A running code-server is stopped, then started again and seeded; a stopped one
-  stays stopped and is seeded when it starts. The workspace, IDE settings and extensions, the login password
+  shared MCP config, pi's settings and models, and npm globals installed with
+  `--prefix /data/pi-agent/npm-global`), the same scope as the HA add-on's `reset_pi_state`. A running
+  code-server is stopped, then started again and seeded; a stopped one stays stopped and is seeded when it
+  starts. The workspace, IDE settings and extensions, the login password
   and the tailscale state are untouched. There is no undo: run `scripts/backup.sh` first if it matters.
 - AI provider keys and Git tokens are not on the page (a three-platform decision: only the PaaS service
   offers them): sign in from the IDE terminal with `pi login`, `claude` and `codex login --device-auth`. The
