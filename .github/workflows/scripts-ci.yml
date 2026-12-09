@@ -52,3 +52,11 @@ jobs:
 
       - name: Persistent IDE settings merge preserves user changes
         run: tests/merge-settings.sh
+
+      # The Cockpit settings page contract (engine 2.0.1, config/settings.json, scripts/settings.py),
+      # against a throw-away home and PATH doubles of systemctl, systemd-run and podman.
+      - name: App settings contract (protocol v2)
+        run: tests/app-settings.sh
+
+      - name: Settings page action "reset pi state" against the podman/systemctl doubles
+        run: tests/reset-pi-state.sh

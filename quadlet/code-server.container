@@ -1,8 +1,9 @@
 # code-server: browser-based VS Code with the pi coding agent + ACP client wired in.
 #
 # Rendered by scripts/install.sh from ~/.config/woow-code-server/woow-code-server.env (the
-# double-at tokens are listed in quadlet/render-vars). Edit the env file and re-run install.sh;
-# do not edit the installed copy.
+# double-at tokens are listed in quadlet/render-vars). Edit the env file and re-run install.sh,
+# or change it on the Cockpit settings page (scripts/settings.py, which does both); do not
+# edit the installed copy.
 #
 # Published on @@CODE_SERVER_BIND@@ only. Reach it through an SSH port-forward, the optional
 # tailscale sidecar (quadlet/optional/) or a proxy on the same host; see README "Security".
@@ -61,7 +62,12 @@ UserNS=keep-id:uid=1000,gid=1000
 Secret=code-server-config,type=mount,target=/run/secrets/code-server-config.yaml,uid=1000,gid=1000,mode=0400
 Environment=CODE_SERVER_CONFIG=/run/secrets/code-server-config.yaml
 
-Environment=TZ=Asia/Taipei
+# CODE_SERVER_TZ, default Asia/Taipei (PARITY_CONTRACT §2.3); CODE_SERVER_LOG_LEVEL is
+# code-server's own log level (it reads LOG_LEVEL when no --log flag is given), default info,
+# what code-server uses without one. scripts/render-args.sh supplies both defaults to an env
+# file from before these settings existed.
+Environment=TZ=@@CODE_SERVER_TZ@@
+Environment=LOG_LEVEL=@@CODE_SERVER_LOG_LEVEL@@
 Environment=PATH=/mnt/host-local-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 Environment=PI_AGENT_DATA_DIR=/data/pi-agent
 Environment=PI_CODING_AGENT_DIR=/data/pi-agent
@@ -71,6 +77,14 @@ Environment=CODEX_HOME=/data/pi-agent/codex
 # Seeded into pi's settings.json by pi-seed only when that file is absent.
 Environment=PI_DEFAULT_PROVIDER=@@PI_DEFAULT_PROVIDER@@
 Environment=PI_DEFAULT_MODEL=@@PI_DEFAULT_MODEL@@
+
+# Extra variables set on the Cockpit settings page ("額外環境變數", scripts/settings.py):
+# KEY=VALUE lines read by podman --env-file at every start, so a change needs a restart and no
+# re-render. install.sh creates the file empty (0600) because podman will not start a container
+# whose env file is missing. config/settings.json refuses every name this unit or the image
+# sets, the password variables and the AI keys / Git token (owner decision: sign in inside the
+# IDE instead).
+EnvironmentFile=%h/.config/woow-code-server/woow-code-server-extra.env
 
 # The upstream entrypoint runs `code-server --bind-addr 0.0.0.0:8080 .`, and code-server
 # prefers that positional `.` over any folder passed later via Exec=. Setting the working

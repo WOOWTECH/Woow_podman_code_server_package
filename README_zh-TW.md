@@ -111,9 +111,46 @@ scripts/install.sh                      # 或：scripts/install.sh --port 8443 -
 | `CODE_SERVER_SSH_DIR` | `%h/.ssh` | 唯讀掛到 `/home/coder/.ssh`。 |
 | `CODE_SERVER_GITCONFIG` | `%h/.gitconfig` | 唯讀掛到 `/etc/gitconfig`（git 的 system 路徑）。 |
 | `CODE_SERVER_HOST_BIN` | `%h/.local/bin` | 唯讀掛到 `/mnt/host-local-bin`，排在 `PATH` 最前面。 |
-| `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` | `openai-codex` / `gpt-5.6-sol` | 只有在 pi 的 `settings.json` 不存在時才寫入。 |
+| `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` | `openai-codex` / `gpt-5.6-sol` | 只有在 pi 的 `settings.json` 不存在時才寫入（第一次啟動，或「重設 pi 狀態」之後）。 |
+| `CODE_SERVER_TZ` | `Asia/Taipei` | 容器的 `TZ`（IANA 時區名稱）。`Asia/Taipei` 是 `PARITY_CONTRACT.md` §2.3 三個平台的共同預設；改成別的時區是這台主機自己的選擇（parity 檢查 P06 以預設時區為準）。 |
+| `CODE_SERVER_LOG_LEVEL` | `info` | code-server 自身的日誌等級（容器的 `LOG_LEVEL`）：`trace`、`debug`、`info`、`warn`、`error`。`info` 就是 code-server 沒設定時的等級。 |
 | `CODE_SERVER_TAILSCALE` | `no` | 設 `yes` 會安裝下面的選用 sidecar（`--with-tailscale`）。 |
 | `CODE_SERVER_TS_HOSTNAME` | `woow-code-server` | 該 sidecar 的 tailnet 節點名稱。 |
+
+舊的 env 檔沒有 `CODE_SERVER_TZ`、`CODE_SERVER_LOG_LEVEL` 時，`install.sh` 照舊用 `Asia/Taipei` 與 `info`
+渲染（[`scripts/render-args.sh`](scripts/render-args.sh)），只會提醒範例裡有新的鍵。
+
+### Cockpit 設定頁
+
+在 Cockpit「工具 → 應用軟體 → code-server → 設定」可以直接改設定，項目與文字和 Home Assistant 外掛、
+PaaS 對齊。頁面以這個帳號執行 [`scripts/settings.py`](scripts/settings.py)（WOOWTECH 應用設定引擎，
+協定 v2；設定清單在 [`config/settings.json`](config/settings.json)），會改上面的 env 檔並在背景重新執行
+`install.sh`；`install.sh` 每次執行都把這個 checkout 的位置寫進 `~/.config/woow-code-server/package-dir`
+（0600），頁面由此找到套件，`uninstall.sh` 會移除它。
+
+| 項目 | 存在哪裡 | 何時生效 |
+|---|---|---|
+| 時區 | `CODE_SERVER_TZ` | 重新執行安裝程式並重新啟動 code-server |
+| 日誌等級 | `CODE_SERVER_LOG_LEVEL` | 同上 |
+| pi 預設 provider／模型 | `PI_DEFAULT_PROVIDER`／`PI_DEFAULT_MODEL` | 只在第一次安裝前可改，安裝後唯讀 |
+| 進階：工作目錄 | `CODE_SERVER_WORKSPACE` | 重新執行安裝程式並重新啟動 code-server（要再次確認） |
+| 進階：Tailscale 前門、節點名稱 | `CODE_SERVER_TAILSCALE`、`CODE_SERVER_TS_HOSTNAME` | 重新執行安裝程式（改名要再次確認：tailnet 網址會變） |
+| 進階：Tailscale auth key | podman secret `woow-code-server-ts-authkey` | 重新執行安裝程式；sidecar 開著時會重新啟動 |
+| 進階：額外環境變數 | `~/.config/woow-code-server/woow-code-server-extra.env` | 重新啟動 code-server |
+
+- **額外環境變數**存在另一個 0600 檔，單元以 `EnvironmentFile=` 讀取（`install.sh` 在檔案不存在時建立空檔）。
+  值會顯示在頁面上，所以不能設定看起來是秘密的名稱（`*PASSWORD*`、`*_API_KEY`、`*_TOKEN`），也不能設定
+  單元或映像固定的變數（`TZ`、`LANG`、`PI_*`、`CLAUDE_CONFIG_DIR`、`CODEX_*`、`NPM_CONFIG_PREFIX`、
+  `CODE_SERVER_*`、`XDG_*` 等）以及會繞過或弄壞登入閘、連接埠與啟動流程的 `PORT`、`VSCODE_OPTIONS`、
+  `DOCKER_USER`、`ENTRYPOINTD`。
+- **維護動作「重設 pi 狀態（一次性）」**執行 [`scripts/reset-pi-state.sh`](scripts/reset-pi-state.sh)：刪除並重建
+  pi 狀態 volume `woow-code-server-pi-data`（`/data/pi-agent`：pi、Claude Code、Codex 的登入、sessions、
+  skills、共用 MCP 設定、模型設定與 `npm -g` 安裝的工具），與 HA 外掛的 `reset_pi_state` 範圍相同。
+  code-server 執行中時會先停止、清空後再啟動並重新初始化；停止中則維持停止，下次啟動時才初始化。工作區、
+  IDE 設定與擴充套件、登入密碼、Tailscale 狀態都不受影響。無法復原，需要時先跑 `scripts/backup.sh`。
+- AI 供應商金鑰與 Git Token 不在設定頁（三平台決定：只有 PaaS 提供）：在 IDE 終端機執行 `pi login`、
+  `claude`、`codex login --device-auth` 登入。登入密碼也不在設定頁：用 `scripts/show-password.sh` 查看、
+  `scripts/install.sh --rotate-password` 輪替。
 
 ### 首次使用
 
@@ -333,6 +370,7 @@ quadlet/
 config/
   woow-code-server.env.example  每台主機的設定 -> ~/.config/woow-code-server/woow-code-server.env
   tailscale-serve.json.in       sidecar 的 serve 設定，安裝時以實際埠號渲染
+  settings.json                 Cockpit 設定頁的欄位清單（設定協定 v2）
 rootfs/
   usr/local/bin/pi-code     ACP extension 呼叫的 HOME wrapper
   usr/local/bin/pi-seed     冪等的 pi 狀態初始化腳本（HA/k3s 共用同一份）
@@ -343,7 +381,11 @@ systemd/
   code-server-health.{service,timer}   30s healthcheck 更新（用裸的 `podman`）
 scripts/
   lib/quadlet-lib.sh        WOOWTECH 共用 Quadlet 函式庫（vendored，CI 檢查雜湊）
+  lib/woow_app_settings.py  WOOWTECH 應用設定引擎 2.0.1（與 Woow_cockpit 逐位元相同，tests/ 檢查雜湊）
+  settings.py               Cockpit 設定頁執行的薄殼（只呼叫上面的引擎）
   install.sh                渲染 + 驗證 + 建置 + 安裝 + 只重啟有變更的單元
+  render-args.sh            install.sh 與 tests/dryrun.sh 共用的渲染值（時區、日誌等級的預設）
+  reset-pi-state.sh         設定頁的「重設 pi 狀態」：刪除並重建 pi 狀態 volume
   merge-settings.sh         保留既有設定並補齊新版 ACP 代理
   upgrade.sh                快照 + 備份 + 安裝 + smoke，失敗自動回復
   uninstall.sh              停止 + 移除（沒有 --purge 就不刪資料）
@@ -364,9 +406,12 @@ tests/
   converge-model.sh         以 shim 驅動：偏移偵測、備份往返、停機量測，以及定義「收斂完成」的
                             性質——第二次執行什麼都不會變
   shims/                    podman 與 systemctl 測試替身（不會建立任何容器）
+  app-settings.sh           設定頁合約：引擎雜湊、清單驗證、get/apply/action/doc（PATH 替身）
+  reset-pi-state.sh         以測試替身驗證「重設 pi 狀態」的停止、重建與重新啟動
 docs/plans/                塑造本 package 的設計決策
 .github/workflows/quadlet-ci.yml  vendored 函式庫雜湊 + dry-run + shellcheck
-.github/workflows/scripts-ci.yml  tests/converge-model.sh 與測試替身的 shellcheck
+.github/workflows/scripts-ci.yml  tests/converge-model.sh、設定頁測試與測試替身的 shellcheck
+CHANGELOG.md               變更紀錄（繁中）
 .github/workflows/build.yml       amd64 + arm64 image build，push/release 推到 ghcr
 ```
 
@@ -403,6 +448,7 @@ journalctl --user -u code-server -f               # systemd events
 podman logs -f code-server                        # code-server output
 podman exec -it code-server bash                  # 進 IDE 環境的 shell
 systemctl --user restart code-server              # 重啟（pi + IDE 狀態都存在各自的 volume，不會丟）
+scripts/reset-pi-state.sh --yes                   # 清空並重建 pi 狀態（同設定頁的「重設 pi 狀態」）
 ```
 
 想升 code-server 版：改 `Containerfile` 的 `ARG CODE_SERVER_VERSION=` **以及** `VERSION`

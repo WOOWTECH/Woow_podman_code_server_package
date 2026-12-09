@@ -1,0 +1,33 @@
+# 變更紀錄
+
+Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)：`<code-server 版本>-<套件修訂>`，
+同時也是本機映像 `localhost/woow-code-server` 的標籤，所以只有映像內容改變時才升版（升版代表每台主機都要重新建置
+映像，小主機要 10–15 分鐘）。只改單元檔、腳本或文件的變更記在「未發版」段落，不升版號。這個檔案從 2026-12-09
+開始記錄，更早的變更請看 git 紀錄與 PR。
+
+## 未發版（4.139.1-12 之後）
+
+### 新增：Cockpit「應用軟體」設定頁（三平台設定對齊）
+
+- 採用 WOOWTECH 應用設定引擎（協定 v2，引擎 2.0.1，與 Woow_cockpit `app-settings/` 逐位元相同）：
+  `scripts/settings.py`、`scripts/lib/woow_app_settings.py`、`config/settings.json`。Cockpit「工具 → 應用軟體 →
+  code-server → 設定」依這份清單顯示表單，項目與文字和 HA 外掛、PaaS 對齊。
+- 設定項目：時區、日誌等級、pi 預設 provider／模型（只在第一次安裝時使用）；進階：工作目錄、Tailscale 前門開關、
+  節點名稱與 auth key、額外環境變數。
+- 維護動作「重設 pi 狀態（一次性）」：`scripts/reset-pi-state.sh` 刪除並重建 pi 狀態 volume
+  `woow-code-server-pi-data`（`/data/pi-agent`），範圍與 HA 外掛的 `reset_pi_state` 相同；code-server 執行中時
+  會先停止、清空後再啟動並重新初始化。
+- 新的 env 鍵：`CODE_SERVER_TZ`（預設 `Asia/Taipei`，原本寫死在單元檔）與 `CODE_SERVER_LOG_LEVEL`（預設 `info`，
+  也就是 code-server 原本的預設）。舊的 env 檔沒有這兩個鍵時照舊渲染（`scripts/render-args.sh`），
+  `install.sh` 只會提醒範例裡有新的鍵。
+- 額外環境變數存在 `~/.config/woow-code-server/woow-code-server-extra.env`（0600），單元以 `EnvironmentFile=`
+  讀取；`install.sh` 在檔案不存在時建立空檔。單元或映像固定的變數、登入密碼、AI 金鑰與 Token 都不能在這裡設定。
+- `install.sh` 每次執行都寫入 `~/.config/woow-code-server/package-dir`（0600），Cockpit 由此找到套件；
+  `uninstall.sh` 會移除它。
+- 在設定頁換了 Tailscale auth key 之後，`install.sh` 會重新啟動 sidecar，讓還沒登入的節點使用新的 key。
+
+### 不變
+
+- 映像內容不變，`VERSION` 仍是 `4.139.1-12`。
+- `PARITY_CONTRACT.md` 不變：時區預設仍是 §2.3 釘選的 `Asia/Taipei`；改成其他時區是那台主機自己的選擇（HA
+  外掛與 PaaS 也都能改時區）。
