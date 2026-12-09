@@ -421,7 +421,7 @@ systemd/
   code-server-health.{service,timer}   30s healthcheck refresh (bare `podman`)
 scripts/
   lib/quadlet-lib.sh        the shared WOOWTECH Quadlet library (vendored, checksum-pinned)
-  lib/woow_app_settings.py  the WOOWTECH app settings engine 2.0.1 (byte-identical to Woow_cockpit's, pinned by tests/)
+  lib/woow_app_settings.py  the WOOWTECH app settings engine 2.0.2 (byte-identical to Woow_cockpit's, pinned by tests/)
   settings.py               the stub the Cockpit settings page runs (it only starts the engine above)
   install.sh                render + validate + build + install + restart what changed
   render-args.sh            render values install.sh and tests/dryrun.sh share (timezone, log level defaults)

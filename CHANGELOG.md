@@ -12,6 +12,7 @@ Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)
 - 採用 WOOWTECH 應用設定引擎（協定 v2，引擎 2.0.1，與 Woow_cockpit `app-settings/` 逐位元相同）：
   `scripts/settings.py`、`scripts/lib/woow_app_settings.py`、`config/settings.json`。Cockpit「工具 → 應用軟體 →
   code-server → 設定」依這份清單顯示表單，項目與文字和 HA 外掛、PaaS 對齊。
+- 設定引擎更新為 2.0.2（與 Woow_cockpit `app-settings/` 逐位元相同，測試釘住新的 SHA-256）：超過 2^53 的數字直接拒絕，不會再讓設定頁讀取失敗；podman 出錯時密碼欄顯示「無法確認」（`secret-unknown`），不再當成未設定，清除時也會拒絕；套用前先檢查整個請求與每個要改寫的 env 檔，之後的步驟失敗時逐項說明哪些已保存（`partial`），已保存的部分按「重新套用」即可生效；「重新套用」會再問一次原本要確認的事（`{"confirm": true}`）。測試用的假 podman 對不存在的 secret 改用 podman 自己的「no such secret」訊息回答。
 - 設定項目：時區、日誌等級、pi 預設 provider／模型（只在第一次安裝時使用）；進階：工作目錄、Tailscale 前門開關、
   節點名稱與 auth key、額外環境變數。
 - 維護動作「重設 pi 狀態（一次性）」：`scripts/reset-pi-state.sh` 刪除並重建 pi 狀態 volume
