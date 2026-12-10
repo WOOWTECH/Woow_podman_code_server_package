@@ -7,6 +7,8 @@ Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)
 
 ## 未發版（4.139.1-12 之後）
 
+- Settings engine 2.0.4 candidate: refuse settings, actions and retries when systemd state cannot be confirmed, before writing settings or starting a job; pinned by SHA-256.
+
 - Settings engine 2.0.3 candidate (Woow_cockpit commit `07c1731e0087e78274d846d540e377fc8159e379`): bound replay checks the observed run ID under the settings lock; new run IDs include random entropy. Legacy unbound replay remains available to old clients.
 
 ### 新增：Cockpit「應用軟體」設定頁（三平台設定對齊）
