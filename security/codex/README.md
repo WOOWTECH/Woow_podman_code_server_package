@@ -22,7 +22,7 @@ When the outer AppArmor policy denies mount (for example Docker's
 The shim then prints one hint line just before that error (pipeline #278):
 
 ```
-woow-codex: Codex's sandbox cannot start: this container's AppArmor policy denies mounts. See security/codex/README.md in this image's source repository (on Home Assistant: the add-on Documentation, section "Codex sandbox").
+woow-codex: Codex's sandbox cannot start: this container's security policy (for example AppArmor) denies mounts. See security/codex/README.md in this image's source repository (on Home Assistant: the add-on Documentation, section "Codex sandbox").
 ```
 
 The hint changes nothing else. To run the sandbox, provision the profiles below
