@@ -16,6 +16,18 @@ user/mount namespaces, and deny AF_ALG/AF_VSOCK sockets. They are broader than
 RuntimeDefault for namespace/mount syscalls, so apply them only to the target
 container, with `allowPrivilegeEscalation: false`, non-root UID and `drop: [ALL]`.
 
+When the outer AppArmor policy denies mount (for example Docker's
+`docker-default` profile, which has `deny mount`), bubblewrap fails with
+`bwrap: Failed to make / slave: Permission denied` before the command starts.
+The shim then prints one hint line just before that error (pipeline #278):
+
+```
+woow-codex: Codex's sandbox cannot start: this container's security policy (for example AppArmor) denies mounts. See security/codex/README.md in this image's source repository (on Home Assistant: the add-on Documentation, section "Codex sandbox").
+```
+
+The hint changes nothing else. To run the sandbox, provision the profiles below
+for this container; on the HA add-on, the Supervisor's policy stays as it is.
+
 ## Kubernetes host provisioning (opt-in)
 
 Install on **every eligible node**, outside the application container:
