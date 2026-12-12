@@ -5,7 +5,7 @@ Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)
 映像，小主機要 10–15 分鐘）。只改單元檔、腳本或文件的變更記在「未發版」段落，不升版號。這個檔案從 2026-12-09
 開始記錄，更早的變更請看 git 紀錄與 PR。
 
-## 未發版（4.139.1-12 之後）
+## 未發版（4.139.1-13 之後）
 
 - Settings engine 2.0.4 candidate: refuse settings, actions and retries when systemd state cannot be confirmed, before writing settings or starting a job; pinned by SHA-256.
 
@@ -33,6 +33,6 @@ Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)
 
 ### 不變
 
-- 映像內容不變，`VERSION` 仍是 `4.139.1-12`。
+- 映像內容不變，`VERSION` 仍是 `4.139.1-13`。
 - `PARITY_CONTRACT.md` 不變：時區預設仍是 §2.3 釘選的 `Asia/Taipei`；改成其他時區是那台主機自己的選擇（HA
   外掛與 PaaS 也都能改時區）。
