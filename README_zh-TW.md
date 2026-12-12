@@ -381,7 +381,7 @@ systemd/
   code-server-health.{service,timer}   30s healthcheck 更新（用裸的 `podman`）
 scripts/
   lib/quadlet-lib.sh        WOOWTECH 共用 Quadlet 函式庫（vendored，CI 檢查雜湊）
-  lib/woow_app_settings.py  WOOWTECH 應用設定引擎 2.0.3（與 Woow_cockpit 逐位元相同，tests/ 檢查雜湊）
+  lib/woow_app_settings.py  WOOWTECH 應用設定引擎 2.0.5（與 Woow_cockpit 逐位元相同，tests/ 檢查雜湊）
   settings.py               Cockpit 設定頁執行的薄殼（只呼叫上面的引擎）
   install.sh                渲染 + 驗證 + 建置 + 安裝 + 只重啟有變更的單元
   render-args.sh            install.sh 與 tests/dryrun.sh 共用的渲染值（時區、日誌等級的預設）
