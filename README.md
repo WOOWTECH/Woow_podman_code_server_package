@@ -123,9 +123,53 @@ container and an unchanged one does not.
 | `CODE_SERVER_SSH_DIR` | `%h/.ssh` | Mounted read-only at `/home/coder/.ssh`. |
 | `CODE_SERVER_GITCONFIG` | `%h/.gitconfig` | Mounted read-only at `/etc/gitconfig` (git's system path). |
 | `CODE_SERVER_HOST_BIN` | `%h/.local/bin` | Mounted read-only at `/mnt/host-local-bin`, first on `PATH`. |
-| `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` | `openai-codex` / `gpt-5.6-sol` | Seeded into pi's `settings.json` only when it is absent. |
+| `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` | `openai-codex` / `gpt-5.6-sol` | Seeded into pi's `settings.json` only when it is absent (the first start, or after "reset pi state"). |
+| `CODE_SERVER_TZ` | `Asia/Taipei` | The container's `TZ` (an IANA name). `Asia/Taipei` is the default `PARITY_CONTRACT.md` §2.3 pins on all three platforms; another zone is this host's own choice (parity check P06 assumes the default). |
+| `CODE_SERVER_LOG_LEVEL` | `info` | code-server's own log level (the container's `LOG_LEVEL`): `trace`, `debug`, `info`, `warn` or `error`. `info` is what code-server uses when nothing is set. |
 | `CODE_SERVER_TAILSCALE` | `no` | `yes` installs the optional sidecar below (`--with-tailscale`). |
 | `CODE_SERVER_TS_HOSTNAME` | `woow-code-server` | The tailnet node name of that sidecar. |
+
+An env file from before `CODE_SERVER_TZ` and `CODE_SERVER_LOG_LEVEL` existed still renders `Asia/Taipei` and
+`info` ([`scripts/render-args.sh`](scripts/render-args.sh)); `install.sh` only notes that the example has new keys.
+
+### The Cockpit settings page
+
+Cockpit's Tools > Applications > code-server > Settings changes these settings with the same items and
+wording as the Home Assistant add-on and the PaaS service. The page runs
+[`scripts/settings.py`](scripts/settings.py) as this user (the WOOWTECH app settings engine, protocol v2; the
+list of settings is [`config/settings.json`](config/settings.json)): it edits the env file and re-runs
+`install.sh` in the background. Every `install.sh` run records this checkout in
+`~/.config/woow-code-server/package-dir` (0600), which is how the page finds the package; `uninstall.sh`
+removes it.
+
+| Item | Stored in | Takes effect |
+|---|---|---|
+| Timezone | `CODE_SERVER_TZ` | re-runs the installer and restarts code-server |
+| Log level | `CODE_SERVER_LOG_LEVEL` | same |
+| pi default provider / model | `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` | first install only; read-only afterwards |
+| Advanced: workspace folder | `CODE_SERVER_WORKSPACE` | re-runs the installer and restarts code-server (asks for confirmation) |
+| Advanced: Tailscale front door, node name | `CODE_SERVER_TAILSCALE`, `CODE_SERVER_TS_HOSTNAME` | re-runs the installer (a rename asks for confirmation: the tailnet URL changes) |
+| Advanced: Tailscale auth key | podman secret `woow-code-server-ts-authkey` | re-runs the installer; a running sidecar restarts |
+| Advanced: extra environment variables | `~/.config/woow-code-server/woow-code-server-extra.env` | restarts code-server |
+
+- **Extra environment variables** live in their own 0600 file that the unit reads with `EnvironmentFile=`
+  (`install.sh` creates it empty). The page shows their values, so names that look like secrets
+  (`*PASSWORD*`, `*_API_KEY`, `*_TOKEN`) are refused, and so are the variables the unit or the image pins
+  (`TZ`, `LANG`, `PI_*`, `CLAUDE_CONFIG_DIR`, `CODEX_*`, `NPM_CONFIG_PREFIX`, `CODE_SERVER_*`, `XDG_*`, ...)
+  and `PORT`, `VSCODE_OPTIONS`, `DOCKER_USER` and `ENTRYPOINTD`, which would get around or break the login
+  gate, the port or the start-up.
+- **The maintenance action "reset pi state (one-shot)"** runs
+  [`scripts/reset-pi-state.sh`](scripts/reset-pi-state.sh): it deletes and recreates the pi state volume
+  `woow-code-server-pi-data` (`/data/pi-agent`: the pi, Claude Code and Codex logins, sessions, skills, the
+  shared MCP config, pi's settings and models, and npm globals installed with
+  `--prefix /data/pi-agent/npm-global`), the same scope as the HA add-on's `reset_pi_state`. A running
+  code-server is stopped, then started again and seeded; a stopped one stays stopped and is seeded when it
+  starts. The workspace, IDE settings and extensions, the login password
+  and the tailscale state are untouched. There is no undo: run `scripts/backup.sh` first if it matters.
+- AI provider keys and Git tokens are not on the page (a three-platform decision: only the PaaS service
+  offers them): sign in from the IDE terminal with `pi login`, `claude` and `codex login --device-auth`. The
+  login password is not on the page either: `scripts/show-password.sh` shows it and
+  `scripts/install.sh --rotate-password` rotates it.
 
 ### First run
 
@@ -366,6 +410,7 @@ quadlet/
 config/
   woow-code-server.env.example  per-host settings -> ~/.config/woow-code-server/woow-code-server.env
   tailscale-serve.json.in       the sidecar's serve config, rendered with the port in effect
+  settings.json                 the Cockpit settings page's list of settings (settings protocol v2)
 rootfs/
   usr/local/bin/pi-code     the HOME-scoping wrapper the ACP extension calls
   usr/local/bin/pi-seed     idempotent pi-state-store seeder (shared w/ HA + k3s)
@@ -376,7 +421,11 @@ systemd/
   code-server-health.{service,timer}   30s healthcheck refresh (bare `podman`)
 scripts/
   lib/quadlet-lib.sh        the shared WOOWTECH Quadlet library (vendored, checksum-pinned)
+  lib/woow_app_settings.py  the WOOWTECH app settings engine 2.0.4 (byte-identical to Woow_cockpit's, pinned by tests/)
+  settings.py               the stub the Cockpit settings page runs (it only starts the engine above)
   install.sh                render + validate + build + install + restart what changed
+  render-args.sh            render values install.sh and tests/dryrun.sh share (timezone, log level defaults)
+  reset-pi-state.sh         the settings page's "reset pi state": delete and recreate the pi state volume
   merge-settings.sh         preserve user settings while adding pinned ACP agents
   upgrade.sh                snapshot + backup + install + smoke, with automatic rollback
   uninstall.sh              stop + remove (keeps data unless --purge)
@@ -397,9 +446,12 @@ tests/
   converge-model.sh         shim-driven: drift, backup round trip, downtime, and the property
                             that defines a finished converge - the second run changes nothing
   shims/                    podman and systemctl doubles (no container is created)
+  app-settings.sh           the settings page contract: engine hash, manifest, get/apply/action/doc (PATH doubles)
+  reset-pi-state.sh         "reset pi state" against the doubles: stop, recreate, start again
 docs/plans/                dated design decisions for the changes that shaped this package
 .github/workflows/quadlet-ci.yml  vendored lib checksum + dry-run + shellcheck
-.github/workflows/scripts-ci.yml  tests/converge-model.sh + shellcheck of the test doubles
+.github/workflows/scripts-ci.yml  tests/converge-model.sh, the settings page tests + shellcheck of the test doubles
+CHANGELOG.md               changes (Traditional Chinese)
 .github/workflows/build.yml       amd64 + arm64 image build, ghcr on push/release
 ```
 
@@ -449,6 +501,7 @@ journalctl --user -u code-server -f               # systemd events
 podman logs -f code-server                        # code-server output
 podman exec -it code-server bash                  # shell in the IDE's environment
 systemctl --user restart code-server              # restart (pi + IDE state persist in their volumes)
+scripts/reset-pi-state.sh --yes                   # wipe and reseed the pi state (the settings page's "reset pi state")
 ```
 
 To rebuild the image with a newer upstream tag: bump `ARG CODE_SERVER_VERSION=` in

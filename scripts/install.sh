@@ -21,11 +21,16 @@
 #
 # Per-host values live in ~/.config/woow-code-server/woow-code-server.env (0600), created from
 # config/woow-code-server.env.example on the first run. The login password is a podman secret.
+# Every real run also records this checkout in ~/.config/woow-code-server/package-dir, where
+# the Cockpit settings page finds scripts/settings.py (config/settings.json lists the
+# settings; the page edits the env file and re-runs this script).
 # shellcheck source-path=SCRIPTDIR
 set -euo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 # shellcheck source=lib/quadlet-lib.sh
 . "$REPO/scripts/lib/quadlet-lib.sh"
+# shellcheck source=render-args.sh
+. "$REPO/scripts/render-args.sh"
 
 # ---- per-repo settings -----------------------------------------------------------------
 APP=woow-code-server
@@ -42,12 +47,15 @@ TS_UNIT=woow-tailscale-code-server.service
 TS_VOLUME=woow-tailscale-code-server-state
 PW_SECRET='code-server-config'
 TS_SECRET=woow-code-server-ts-authkey
+# extra KEY=VALUE variables from the settings page, read by the unit's EnvironmentFile=
+EXTRA_ENV=$HOME/.config/$APP/$APP-extra.env
+PACKAGE_DIR_FILE=$HOME/.config/$APP/package-dir
 # the pre-Quadlet env file (PASSWORD=...): its password is adopted once, never printed
 LEGACY_ENV=$HOME/.config/$APP/env
 QDIR=${QL_QUADLET_DIR:-$HOME/.config/containers/systemd}
 # ------------------------------------------------------------------------------------------
 
-usage() { sed -n '2,24p' "$0"; }
+usage() { sed -n '2,26p' "$0"; }
 sets=() build=auto no_start=0 rotate=0 yes=0 ts_keyfile=''
 while (($#)); do
   case $1 in
@@ -138,13 +146,16 @@ ql_assert_match PI_DEFAULT_PROVIDER "$(ql_env_get PI_DEFAULT_PROVIDER)" '[A-Za-z
 ql_assert_match PI_DEFAULT_MODEL "$(ql_env_get PI_DEFAULT_MODEL)" '[A-Za-z0-9._/:-]+'
 ql_assert_match CODE_SERVER_TAILSCALE "$TAILSCALE" 'yes|no'
 ql_assert_match CODE_SERVER_TS_HOSTNAME "$(ql_env_get CODE_SERVER_TS_HOSTNAME)" '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
+# CODE_SERVER_TZ and CODE_SERVER_LOG_LEVEL, checked, with defaults for an older env file
+RENDER_ARGS=()
+render_args "$envsrc"
 [[ $BIND == 127.0.0.1 ]] || ql_warn "CODE_SERVER_BIND=$BIND: the password prompt is reachable over plain HTTP from that network, and the ACP chat webview needs a secure context (README \"Security\")"
 if [[ -n $ts_keyfile ]]; then
   [[ $TAILSCALE == yes ]] || ql_die "--ts-authkey-file only makes sense with --with-tailscale (CODE_SERVER_TAILSCALE=yes)"
   [[ -f $ts_keyfile && -r $ts_keyfile && -s $ts_keyfile ]] || ql_die "--ts-authkey-file: cannot read a non-empty $ts_keyfile"
 fi
 if [[ $TAILSCALE == yes && -z $ts_keyfile ]] && ! podman secret exists "$TS_SECRET" && ! podman volume exists "$TS_VOLUME"; then
-  ql_die "the tailscale sidecar needs a one-time auth key for its new node: add --ts-authkey-file PATH (a tagged, ephemeral, pre-approved key from the tailscale admin console)"
+  ql_die "the tailscale sidecar needs a one-time auth key for its new node: add --ts-authkey-file PATH, or set \"Tailscale auth key\" on the Cockpit settings page (a tagged, ephemeral, pre-approved key from the tailscale admin console)"
 fi
 
 # ---- 3. legacy guards ------------------------------------------------------------------------
@@ -165,10 +176,10 @@ if [[ $TAILSCALE == yes ]]; then
   cp -p "$REPO"/quadlet/optional/* "$WORK/src/"
   units+=("$TS_UNIT")
 fi
-ql_render "$WORK/src" "$envsrc" "$VARS" "$WORK/out"
+ql_render "$WORK/src" "$envsrc" "$VARS" "$WORK/out" "${RENDER_ARGS[@]}"
 if [[ $TAILSCALE == yes ]]; then
   mkdir -p "$WORK/out/config"
-  ql_render "$REPO/config/tailscale-serve.json.in" "$envsrc" "$VARS" - >"$WORK/out/config/tailscale-serve.json"
+  ql_render "$REPO/config/tailscale-serve.json.in" "$envsrc" "$VARS" - "${RENDER_ARGS[@]}" >"$WORK/out/config/tailscale-serve.json"
   chmod 644 "$WORK/out/config/tailscale-serve.json"
 fi
 ql_dryrun "$WORK/out" --verify --ref-dir "$QDIR" || ql_die "the rendered units failed the dry-run; nothing was installed"
@@ -183,6 +194,14 @@ if [[ $DRY != 1 ]] && ! cmp -s -- "$envsrc" "$ENV_FILE"; then
   install -m 600 -- "$envsrc" "$ENV_FILE" || ql_die "cannot update $ENV_FILE"
   ql_info "saved the new settings in $ENV_FILE"
 fi
+# The Cockpit settings page finds this checkout through package-dir (one absolute path, 0600)
+# and runs its scripts/settings.py as this user. Every real run refreshes it, so the page
+# always drives the checkout that installed the units.
+if [[ $DRY != 1 ]]; then
+  rm -f -- "$PACKAGE_DIR_FILE.tmp"
+  (umask 077 && printf '%s\n' "$REPO" >"$PACKAGE_DIR_FILE.tmp") || ql_die "cannot write $PACKAGE_DIR_FILE"
+  mv -f -- "$PACKAGE_DIR_FILE.tmp" "$PACKAGE_DIR_FILE" || ql_die "cannot write $PACKAGE_DIR_FILE"
+fi
 
 # ---- 5. bind-mount sources on the host ---------------------------------------------------------
 # podman fails with "statfs: no such file or directory" on a missing bind source.
@@ -192,11 +211,18 @@ GITCFG=$(ql_expand_home "$(ql_env_get CODE_SERVER_GITCONFIG)")
 HOSTBIN=$(ql_expand_home "$(ql_env_get CODE_SERVER_HOST_BIN)")
 if [[ $DRY == 1 ]]; then
   for p in "$WS" "$SSHD" "$GITCFG" "$HOSTBIN"; do [[ -e $p ]] || ql_info "[dry-run] would create $p"; done
+  [[ -e $EXTRA_ENV ]] || ql_info "[dry-run] would create an empty $EXTRA_ENV"
 else
   [[ -e $WS ]] || { mkdir -p -- "$WS" && ql_info "created the workspace $WS"; }
   [[ -e $SSHD ]] || { mkdir -p -- "$SSHD" && chmod 700 -- "$SSHD" && ql_info "created $SSHD (mode 0700)"; }
   [[ -e $GITCFG ]] || { mkdir -p -- "${GITCFG%/*}" && touch -- "$GITCFG" && ql_info "created an empty $GITCFG"; }
   [[ -e $HOSTBIN ]] || { mkdir -p -- "$HOSTBIN" && ql_info "created $HOSTBIN"; }
+  # The unit's EnvironmentFile=: podman refuses to start a container whose env file is missing.
+  if [[ ! -e $EXTRA_ENV && ! -L $EXTRA_ENV ]]; then
+    (umask 077 && : >"$EXTRA_ENV") || ql_die "cannot create $EXTRA_ENV"
+    ql_info "created an empty $EXTRA_ENV (extra variables from the settings page)"
+  fi
+  [[ -f $EXTRA_ENV && ! -L $EXTRA_ENV ]] || ql_die "$EXTRA_ENV must be a regular file (not a symlink)"
 fi
 if [[ $DRY != 1 ]]; then
   [[ -d $WS ]] || ql_die "CODE_SERVER_WORKSPACE=$WS is not a directory"
@@ -279,6 +305,10 @@ if [[ $TAILSCALE == yes ]]; then
     ql_secret_ensure "$TS_SECRET" env:TS_AUTHKEY_PLACEHOLDER
   fi
   [[ ${QL_SECRET_CHANGED:-0} != 1 ]] || ts_changed=1
+  # The settings page writes a new key straight into the podman secret, then runs this script
+  # with WOOW_SETTINGS_CHANGES naming the changed fields: a sidecar that has not logged in yet
+  # starts again to use it (a node that is logged in ignores the key: TS_AUTH_ONCE=true).
+  [[ ,${WOOW_SETTINGS_CHANGES:-}, != *,tailscale_authkey,* ]] || ts_changed=1
 fi
 
 # ---- 7. install changed files, then start / restart only what changed -----------------------
