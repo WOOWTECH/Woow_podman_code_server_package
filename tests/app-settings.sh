@@ -4,7 +4,7 @@
 # throw-away home directory. systemctl, systemd-run and podman are PATH shims: nothing here touches the real systemd,
 # Podman, the installed app or the owner's home directory. Needs bash, python3 (3.8+) and sha256sum only.
 #
-#   - scripts/lib/woow_app_settings.py is the pinned engine 2.0.4 candidate byte for byte, scripts/settings.py the unchanged
+#   - scripts/lib/woow_app_settings.py is the pinned engine 2.0.5 byte for byte, scripts/settings.py the unchanged
 #     stub (Woow_cockpit app-settings/VERSIONS);
 #   - config/settings.json passes the engine's validation: get on a fresh home whose env file is the example, every
 #     field reads back its default without a "problem", secrets only as {"set": false};
@@ -19,13 +19,13 @@ set -euo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd "$REPO"
 
-# Woow_cockpit app-settings/VERSIONS, engine 2.0.4. Upgrading the engine = copy both files again and change both lines.
-ENGINE_SHA256=496c0dfbe182d2e13b663d3f78d11ef37b161eb131ac05338e9551f75a1d16b5
+# Woow_cockpit app-settings/VERSIONS, engine 2.0.5. Upgrading the engine = copy both files again and change both lines.
+ENGINE_SHA256=ee7946dc840730c6807f2173b640c0084dd43b2e8fa00deec69771d0e6ef33d2
 STUB_SHA256=5c7bd0a37490c10aa7caccb4b031130f44470ad69c2fc964aa977aef7e020ee7
 printf '%s  %s\n' "$ENGINE_SHA256" scripts/lib/woow_app_settings.py "$STUB_SHA256" scripts/settings.py |
   sha256sum -c --quiet -
-grep -qx "ENGINE_VERSION = '2.0.4'" scripts/lib/woow_app_settings.py
-echo 'app-settings: ok: engine 2.0.4 and scripts/settings.py match the pinned candidate engine and stub'
+grep -qx "ENGINE_VERSION = '2.0.5'" scripts/lib/woow_app_settings.py
+echo 'app-settings: ok: engine 2.0.5 and scripts/settings.py match the pinned engine and stub'
 
 python3 -I - "$REPO" <<'PY'
 import json
@@ -214,7 +214,7 @@ try:
     # get on a fresh home: the manifest passes the engine's checks and every field reads its default.
     code, answer, _ = settings('get')
     check(code == 0 and answer.get('ok') is True, f'get failed: {answer}')
-    check(answer['schema'] == 2 and answer['engine'] == '2.0.4' and answer['app'] == APP, f'get header: {answer}')
+    check(answer['schema'] == 2 and answer['engine'] == '2.0.5' and answer['app'] == APP, f'get header: {answer}')
     check(answer['installed'] is True, 'get: not installed although the quadlet-lib manifest exists')
     check([field['key'] for field in answer['fields']] == FIELDS, f'fields: {[f["key"] for f in answer["fields"]]}')
     check([action['id'] for action in answer['actions']] == ACTIONS, f'actions: {answer["actions"]}')
@@ -320,15 +320,29 @@ try:
     env_path.write_bytes(current)
     print('app-settings: ok: an env file from before these settings reads the old values')
 
-    # The custom env list refuses what the unit or image pins, the password and the AI keys / Git token.
-    for name in ('TZ', 'LC_ALL', 'LOG_LEVEL', 'PI_AGENT_DATA_DIR', 'PI_CODING_AGENT_SESSION_DIR', 'CLAUDE_CONFIG_DIR',
-                 'CODEX_HOME', 'NPM_CONFIG_PREFIX', 'DEFAULT_WORKSPACE', 'CODE_SERVER_CONFIG', 'CODE_SERVER_TZ',
-                 'PASSWORD', 'HASHED_PASSWORD', 'SUDO_PASSWORD', 'PORT', 'VSCODE_OPTIONS', 'DOCKER_USER', 'ENTRYPOINTD',
-                 'XDG_DATA_HOME', 'GIT_CONFIG_GLOBAL', 'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY', 'GITHUB_TOKEN',
-                 'GH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'PATH', 'HOME', 'LD_PRELOAD'):
+    # The custom env list refuses what the unit or image pins, the password and the AI keys / Git token, including
+    # every name code-server.container sets with Environment=.
+    unit = (REPO / 'quadlet/code-server.container').read_text(encoding='utf-8')
+    unit_names = {line.split('=', 2)[1] for line in unit.splitlines() if line.startswith('Environment=')}
+    check(len(unit_names) >= 11, f'unexpected Environment= names: {sorted(unit_names)}')
+    names = unit_names | {
+        'TZ', 'LC_ALL', 'LOG_LEVEL', 'PI_AGENT_DATA_DIR', 'PI_CODING_AGENT_SESSION_DIR', 'CLAUDE_CONFIG_DIR',
+        'CODEX_HOME', 'NPM_CONFIG_PREFIX', 'DEFAULT_WORKSPACE', 'CODE_SERVER_CONFIG', 'CODE_SERVER_TZ',
+        'PASSWORD', 'HASHED_PASSWORD', 'SUDO_PASSWORD', 'PORT', 'VSCODE_OPTIONS', 'DOCKER_USER', 'ENTRYPOINTD',
+        'XDG_DATA_HOME', 'GIT_CONFIG_GLOBAL', 'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY', 'GITHUB_TOKEN',
+        'GH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'PATH', 'HOME', 'LD_PRELOAD'}
+    for name in sorted(names):
         code, answer, _ = settings('apply', request={'set': {'env_vars': [{'name': name, 'value': 'x'}]}})
         check(code == 1 and answer['code'] == 'env-reserved', f'env_vars {name}: {answer}')
-    print('app-settings: ok: env_vars refuses the pinned, password, AI key and token names')
+    print(f'app-settings: ok: env_vars refuses the {len(names)} pinned, password, AI key and token names '
+          f'(all {len(unit_names)} code-server.container sets)')
+    # Engine 2.0.5: another spelling of such a name (other case, extra "__" around it) is refused as the same setting.
+    others = sorted({spelling for name in names for spelling in (name.lower(), f'__{name}__')} - names)
+    for name in others:
+        code, answer, _ = settings('apply', request={'set': {'env_vars': [{'name': name, 'value': 'x'}]}})
+        check(code == 1 and answer['code'] == 'env-reserved',
+              f'env_vars accepts {name}, another spelling of a name it refuses: {answer}')
+    print(f'app-settings: ok: env_vars also refuses {len(others)} other spellings of them (case, extra "__")')
 
     # pi defaults are first-install values: stored before the first install, read-only after it.
     code, answer, _ = settings('apply', request={'set': {'pi_default_model': 'gpt-5.5'}})
