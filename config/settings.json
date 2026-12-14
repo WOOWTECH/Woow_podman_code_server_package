@@ -1,0 +1,165 @@
+{
+  "schema": 2,
+  "app": "woow-code-server",
+  "title": "code-server",
+  "env_file": ".config/woow-code-server/woow-code-server.env",
+  "version": [
+    {"file": "VERSION"},
+    {"git": "describe"}
+  ],
+  "docs": {
+    "guide": "README_zh-TW.md",
+    "changelog": "CHANGELOG.md",
+    "homepage": "https://github.com/WOOWTECH/Woow_podman_code_server_package"
+  },
+  "units": ["code-server.service"],
+  "install": {"argv": ["scripts/install.sh", "--yes"]},
+  "apply_timeout": 3600,
+  "fields": [
+    {
+      "key": "timezone",
+      "label": "時區",
+      "description": "IANA 時區名稱，影響 IDE 終端機、pi／Claude Code／Codex 與 git 提交顯示的時間。預設 Asia/Taipei（三個平台的共同預設）。儲存後會重新執行安裝程式並重新啟動 code-server（約一分鐘無法使用）。",
+      "type": "select",
+      "options": [
+        {"value": "Asia/Taipei", "label": "Asia/Taipei（台北）"},
+        {"value": "Asia/Tokyo", "label": "Asia/Tokyo（東京）"},
+        {"value": "Asia/Shanghai", "label": "Asia/Shanghai（上海）"},
+        {"value": "Asia/Hong_Kong", "label": "Asia/Hong_Kong（香港）"},
+        {"value": "America/New_York", "label": "America/New_York（紐約）"},
+        {"value": "America/Los_Angeles", "label": "America/Los_Angeles（洛杉磯）"},
+        {"value": "Europe/London", "label": "Europe/London（倫敦）"},
+        {"value": "UTC", "label": "UTC（世界協調時間）"}
+      ],
+      "default": "Asia/Taipei",
+      "required": true,
+      "apply": "install",
+      "env": "CODE_SERVER_TZ"
+    },
+    {
+      "key": "log_level",
+      "label": "日誌等級",
+      "description": "控制 code-server 自身輸出的詳細程度。排查連線或擴充套件問題時用 debug（或更詳細的 trace）；想安靜一點用 warn。輸出在「日誌」分頁。儲存後會重新執行安裝程式並重新啟動 code-server。",
+      "type": "select",
+      "options": [
+        {"value": "trace", "label": "trace（最詳細）"},
+        {"value": "debug", "label": "debug（除錯模式）"},
+        {"value": "info", "label": "info（一般資訊）"},
+        {"value": "warn", "label": "warn（警告）"},
+        {"value": "error", "label": "error（僅錯誤）"}
+      ],
+      "default": "info",
+      "required": true,
+      "apply": "install",
+      "env": "CODE_SERVER_LOG_LEVEL"
+    },
+    {
+      "key": "pi_default_provider",
+      "label": "pi 預設 provider",
+      "description": "只在這個部署的 pi 還沒有 settings.json（也就是還沒 `pi login` 過）時套用。pi 登入後會自己改寫 settings，所以這只是首次啟動的預設值，不是永久覆蓋。Podman 版在第一次安裝時決定，安裝後唯讀（之後在 pi 裡用 /model 切換）；「重設 pi 狀態」後也用這個值重新建立。例：`openai-codex`。",
+      "type": "text",
+      "maxlength": 128,
+      "pattern": "[A-Za-z0-9._/-]+",
+      "placeholder": "openai-codex",
+      "default": "openai-codex",
+      "required": true,
+      "apply": "first",
+      "env": "PI_DEFAULT_PROVIDER"
+    },
+    {
+      "key": "pi_default_model",
+      "label": "pi 預設模型",
+      "description": "跟 pi 預設 provider 搭配使用——只在全新的 pi 儲存狀態上套用的預設模型 id。Podman 版在第一次安裝時決定，安裝後唯讀。例：`gpt-5.6-sol`。",
+      "type": "text",
+      "maxlength": 128,
+      "pattern": "[A-Za-z0-9._/:-]+",
+      "placeholder": "gpt-5.6-sol",
+      "default": "gpt-5.6-sol",
+      "required": true,
+      "apply": "first",
+      "env": "PI_DEFAULT_MODEL"
+    },
+    {
+      "key": "config_path",
+      "label": "工作目錄",
+      "description": "IDE 開啟的主機資料夾，掛到容器的 /workspace。填絕對路徑，或 %h/…（%h 是安裝帳號的家目錄），不能有空白、冒號或引號；資料夾不存在時安裝程式會建立。預設 %h/Desktop。儲存後會重新執行安裝程式並重新啟動 code-server。",
+      "type": "text",
+      "group": "advanced",
+      "maxlength": 1024,
+      "pattern": "%h|%h/[\\w.@+,=~/-]*|/[\\w.@+,=~-][\\w.@+,=~/-]*",
+      "allow_chars": "%",
+      "placeholder": "%h/Desktop",
+      "default": "%h/Desktop",
+      "required": true,
+      "apply": "install",
+      "env": "CODE_SERVER_WORKSPACE",
+      "confirm_change": "code-server 會改開這個資料夾並重新啟動；原資料夾的檔案留在原處，不會搬移。"
+    },
+    {
+      "key": "tailscale",
+      "label": "Tailscale 前門（tailnet HTTPS）",
+      "description": "開啟後另外執行 tailscale sidecar，tailnet 內的裝置可以用 https://<節點名稱>.<tailnet>.ts.net/ 連線（瀏覽器信任的憑證，ACP 聊天面板才能顯示）。第一次開啟需要填下方的「Tailscale auth key」。關閉只移除 sidecar、保留它的登入狀態，之後再開不用重新登入。儲存後會重新執行安裝程式。",
+      "type": "boolean",
+      "group": "advanced",
+      "true_value": "yes",
+      "false_value": "no",
+      "default": false,
+      "apply": "install",
+      "env": "CODE_SERVER_TAILSCALE"
+    },
+    {
+      "key": "tailscale_hostname",
+      "label": "Tailscale 節點名稱",
+      "description": "sidecar 在 tailnet 上的節點名稱，也是網址的第一段（https://<名稱>.<tailnet>.ts.net/）。只能用小寫英文、數字與連字號。儲存後會重新執行安裝程式；sidecar 開著時會以新名稱重新啟動。",
+      "type": "text",
+      "group": "advanced",
+      "maxlength": 63,
+      "pattern": "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?",
+      "placeholder": "woow-code-server",
+      "default": "woow-code-server",
+      "required": true,
+      "apply": "install",
+      "env": "CODE_SERVER_TS_HOSTNAME",
+      "confirm_change": "tailnet 網址會改成新名稱，舊網址不再能用；sidecar 開著時會重新啟動。"
+    },
+    {
+      "key": "tailscale_authkey",
+      "label": "Tailscale auth key（一次性）",
+      "description": "第一次開啟 Tailscale 前門時，sidecar 用它登入你的 tailnet：請在 Tailscale 管理後台建立一組有標籤、ephemeral、預先核准的 auth key。存成 podman secret（woow-code-server-ts-authkey），不會顯示；節點登入後就不再使用。留空表示不變更。儲存後會重新執行安裝程式，sidecar 開著時會重新啟動以使用新的 key。",
+      "type": "password",
+      "group": "advanced",
+      "maxlength": 256,
+      "pattern": "tskey-[A-Za-z0-9_-]+",
+      "storage": {"kind": "podman_secret", "name": "woow-code-server-ts-authkey"},
+      "apply": "install"
+    },
+    {
+      "key": "env_vars",
+      "label": "額外環境變數",
+      "description": "進階逃生口。每一筆會變成一個 KEY=VALUE，code-server 本身、它的 extension host、以及每一個內建終端機都看得到。值會顯示在這個頁面上，請勿放密碼、金鑰或 Token：pi、Claude Code、Codex 請在 IDE 終端機登入。時區、pi 狀態路徑、登入密碼、連接埠等由套件管理的變數不能在這裡設定。儲存後會重新啟動 code-server。",
+      "type": "env_list",
+      "group": "advanced",
+      "storage": {"kind": "env_block", "file": ".config/woow-code-server/woow-code-server-extra.env"},
+      "max_items": 64,
+      "allow_chars": " \"'\\$`%",
+      "deny": [
+        "TZ", "LANG", "LC_ALL", "LOG_LEVEL", "PI_*", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "CODEX_PATH",
+        "DISABLE_AUTOUPDATER", "NPM_CONFIG_PREFIX", "DEFAULT_WORKSPACE", "CODE_SERVER_*", "PORT", "VSCODE_OPTIONS",
+        "DOCKER_USER", "ENTRYPOINTD", "XDG_*", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "*PASSWORD*", "*_API_KEY",
+        "*_TOKEN"
+      ],
+      "apply": "runtime",
+      "restart": ["code-server.service"]
+    }
+  ],
+  "actions": [
+    {
+      "id": "reset-pi-state",
+      "label": "重設 pi 狀態（一次性）",
+      "description": "清空這個部署的 /data/pi-agent（pi、Claude Code、Codex 的登入、sessions、skills、共用 MCP 設定、模型設定，以及用 --prefix /data/pi-agent/npm-global 裝的 npm 工具）並重新初始化，與 HA 外掛的「重置 pi 狀態（一次性）」相同。code-server 執行中時會先停止、清空後再啟動；停止中則在下次啟動時重新建立。工作區檔案、IDE 設定與擴充套件、登入密碼不受影響。",
+      "confirm": "會永久刪除這個 code-server 的 pi 狀態（/data/pi-agent）：pi、Claude Code、Codex 的登入、對話紀錄（sessions）、skills、共用 MCP 設定、模型設定，以及裝在 /data/pi-agent/npm-global 的 npm 工具，無法復原（需要時請先執行 scripts/backup.sh 備份）。code-server 會停止再啟動，期間約一分鐘無法使用；之後要在 IDE 終端機重新登入（pi login、claude、codex login）。工作區檔案、IDE 設定與擴充套件不受影響。確定要繼續？",
+      "argv": ["scripts/reset-pi-state.sh", "--yes"],
+      "timeout": 1800
+    }
+  ]
+}

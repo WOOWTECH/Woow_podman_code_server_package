@@ -1,0 +1,59 @@
+# 變更紀錄
+
+Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)：`<code-server 版本>-<套件修訂>`，
+同時也是本機映像 `localhost/woow-code-server` 的標籤，所以只有映像內容改變時才升版（升版代表每台主機都要重新建置
+映像，小主機要 10–15 分鐘）。只改單元檔、腳本或文件的變更記在「未發版」段落，不升版號。這個檔案從 2026-12-09
+開始記錄，更早的變更請看 git 紀錄與 PR。
+
+## 4.139.1-14
+
+- Codex 沙箱提示（4.139.1-13 起）不再依賴 bubblewrap 錯誤訊息的確切文字。每次 Codex 要在沙箱裡執行指令前，
+  shim 先跑一個很小的 bubblewrap 測試（`LC_ALL=C`）；只要測試失敗、訊息裡有「Permission denied」（EACCES）
+  就顯示提示，不管 bubblewrap 前後怎麼寫。EPERM（例如不允許 user namespace）仍不提示。測試不快取。
+- `bwrap --help`、`bwrap --version` 與不帶參數的呼叫不再跑這個測試，也不會印提示。
+- 提示文字、bubblewrap 自己的錯誤、指令輸出與結束碼都不變。shim 與 HA 外掛（0.1.24）、PaaS（`paas-odoo-ci`）
+  逐位元相同（PARITY_CONTRACT §2.4 共用檔，sha256 `7ddf11c2…`）；`PARITY_CONTRACT.md` 維持 1.5，§9 新增一筆
+  變更控管偏差紀錄。
+- 映像內容改變，`VERSION` 升為 `4.139.1-14`，`quadlet/code-server.container` 的 `Image=` 同步。下方「未發版」
+  段落的單元檔、腳本與文件變更也隨這一版一起發布。
+
+## 未發版（4.139.1-13 之後）
+
+- Settings engine 2.0.5 (Woow_cockpit release 2026.12.12.2, commit `6cb2ca08b58e2d4d27f44c7518c0da51796421b4`; byte-identical, pinned by SHA-256): extra environment variables also refuse other spellings of a protected name, i.e. another case or extra `__` around it (`tz`, `__CODE_SERVER_TZ__`, `npm_config_prefix`); names refused before keep the same error, and `config/settings.json` is unchanged. Requires Cockpit 2026.12.12.2 or later for bound replay: older Cockpit binds replays only for engines 2.0.3 and 2.0.4.
+
+- Settings engine 2.0.4 candidate: refuse settings, actions and retries when systemd state cannot be confirmed, before writing settings or starting a job; pinned by SHA-256.
+
+- Settings engine 2.0.3 candidate (Woow_cockpit commit `07c1731e0087e78274d846d540e377fc8159e379`): bound replay checks the observed run ID under the settings lock; new run IDs include random entropy. Legacy unbound replay remains available to old clients.
+
+### 新增：Cockpit「應用軟體」設定頁（三平台設定對齊）
+
+- 採用 WOOWTECH 應用設定引擎（協定 v2，引擎 2.0.1，與 Woow_cockpit `app-settings/` 逐位元相同）：
+  `scripts/settings.py`、`scripts/lib/woow_app_settings.py`、`config/settings.json`。Cockpit「工具 → 應用軟體 →
+  code-server → 設定」依這份清單顯示表單，項目與文字和 HA 外掛、PaaS 對齊。
+- 設定引擎更新為 2.0.2（與 Woow_cockpit `app-settings/` 逐位元相同，測試釘住新的 SHA-256）：超過 2^53 的數字直接拒絕，不會再讓設定頁讀取失敗；podman 出錯時密碼欄顯示「無法確認」（`secret-unknown`），不再當成未設定，清除時也會拒絕；套用前先檢查整個請求與每個要改寫的 env 檔，之後的步驟失敗時逐項說明哪些已保存（`partial`），已保存的部分按「重新套用」即可生效；「重新套用」會再問一次原本要確認的事（`{"confirm": true}`）。測試用的假 podman 對不存在的 secret 改用 podman 自己的「no such secret」訊息回答。
+- 設定項目：時區、日誌等級、pi 預設 provider／模型（只在第一次安裝時使用）；進階：工作目錄、Tailscale 前門開關、
+  節點名稱與 auth key、額外環境變數。
+- 維護動作「重設 pi 狀態（一次性）」：`scripts/reset-pi-state.sh` 刪除並重建 pi 狀態 volume
+  `woow-code-server-pi-data`（`/data/pi-agent`），範圍與 HA 外掛的 `reset_pi_state` 相同；code-server 執行中時
+  會先停止、清空後再啟動並重新初始化。
+- 新的 env 鍵：`CODE_SERVER_TZ`（預設 `Asia/Taipei`，原本寫死在單元檔）與 `CODE_SERVER_LOG_LEVEL`（預設 `info`，
+  也就是 code-server 原本的預設）。舊的 env 檔沒有這兩個鍵時照舊渲染（`scripts/render-args.sh`），
+  `install.sh` 只會提醒範例裡有新的鍵。
+- 額外環境變數存在 `~/.config/woow-code-server/woow-code-server-extra.env`（0600），單元以 `EnvironmentFile=`
+  讀取；`install.sh` 在檔案不存在時建立空檔。單元或映像固定的變數、登入密碼、AI 金鑰與 Token 都不能在這裡設定。
+- `install.sh` 每次執行都寫入 `~/.config/woow-code-server/package-dir`（0600），Cockpit 由此找到套件；
+  `uninstall.sh` 會移除它。
+- 在設定頁換了 Tailscale auth key 之後，`install.sh` 會重新啟動 sidecar，讓還沒登入的節點使用新的 key。
+
+### 不變
+
+- 映像內容不變，`VERSION` 仍是 `4.139.1-13`。
+- `PARITY_CONTRACT.md` 不變：時區預設仍是 §2.3 釘選的 `Asia/Taipei`；改成其他時區是那台主機自己的選擇（HA
+  外掛與 PaaS 也都能改時區）。
+
+## 4.139.1-13（#35）
+
+- 容器的安全政策（例如 Docker 預設的 AppArmor profile）擋掉 bubblewrap 需要的 mount 時，沙箱裡的 Codex 指令
+  錯誤開頭會多一行，說明原因與該讀哪份文件（`security/codex/README.md`）。
+- bubblewrap 自己的錯誤、指令輸出與結束碼不變；沙箱正常或因其他原因失敗時不多印任何東西。
+- bwrap shim 與 HA 外掛（0.1.20）、PaaS 逐位元相同（PARITY_CONTRACT §2.4 共用檔）。

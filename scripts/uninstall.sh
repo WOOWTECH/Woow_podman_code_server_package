@@ -11,7 +11,9 @@
 #   scripts/uninstall.sh --dry-run         report what would be removed
 #
 # Never touched: the workspace, ~/.ssh, ~/.gitconfig and ~/.local/bin on the host, and the env
-# file in ~/.config/woow-code-server/ (delete it yourself after --purge).
+# files in ~/.config/woow-code-server/ (woow-code-server.env and woow-code-server-extra.env;
+# delete them yourself after --purge). Only package-dir goes, so the Cockpit settings page
+# stops offering settings (and re-running install.sh) for an app that is not installed.
 # shellcheck source-path=SCRIPTDIR
 set -euo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
@@ -34,7 +36,7 @@ while (($#)); do
     --purge-images) purge_images=1 ;;
     --yes) yes=1 ;;
     --dry-run) export QL_DRY_RUN=1 ;;
-    -h | --help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,16p' "$0"; exit 0 ;;
     *) ql_die "unknown option $1 (see --help)" ;;
   esac
   shift
@@ -62,6 +64,14 @@ if ((purge)); then
   ql_uninstall_units "$APP" --purge
 else
   ql_uninstall_units "$APP"
+fi
+package_dir=$HOME/.config/$APP/package-dir
+if [[ -e $package_dir ]]; then
+  if [[ $DRY == 1 ]]; then
+    ql_info "[dry-run] would remove $package_dir"
+  else
+    rm -f -- "$package_dir" && ql_info "removed $package_dir (the Cockpit settings page no longer finds this package)"
+  fi
 fi
 
 if ((purge_images)); then
