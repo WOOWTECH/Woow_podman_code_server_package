@@ -11,8 +11,9 @@ Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)
   shim 先跑一個很小的 bubblewrap 測試（`LC_ALL=C`）；只要測試失敗、訊息裡有「Permission denied」（EACCES）
   就顯示提示，不管 bubblewrap 前後怎麼寫。EPERM（例如不允許 user namespace）仍不提示。測試不快取。
 - `bwrap --help`、`bwrap --version` 與不帶參數的呼叫不再跑這個測試，也不會印提示。
+- 呼叫端的 `LC_ALL` 指定的 locale 沒有安裝時，這個測試不會在指令的錯誤輸出多加自己的警告行。
 - 提示文字、bubblewrap 自己的錯誤、指令輸出與結束碼都不變。shim 與 HA 外掛（0.1.24）、PaaS（`paas-odoo-ci`）
-  逐位元相同（PARITY_CONTRACT §2.4 共用檔，sha256 `7ddf11c2…`）；`PARITY_CONTRACT.md` 維持 1.5，§9 新增一筆
+  逐位元相同（PARITY_CONTRACT §2.4 共用檔，sha256 `cc147b45…`）；`PARITY_CONTRACT.md` 維持 1.5，§9 新增一筆
   變更控管偏差紀錄。
 - 映像內容改變，`VERSION` 升為 `4.139.1-14`，`quadlet/code-server.container` 的 `Image=` 同步。下方「未發版」
   段落的單元檔、腳本與文件變更也隨這一版一起發布。
