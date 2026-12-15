@@ -25,6 +25,16 @@ The shim then prints one hint line just before that error (pipeline #278):
 woow-codex: Codex's sandbox cannot start: this container's security policy (for example AppArmor) denies mounts. See security/codex/README.md in this image's source repository (on Home Assistant: the add-on Documentation, section "Codex sandbox").
 ```
 
+The hint comes from a probe, not from the real call's error. Before each
+sandboxed command (not the `/bin/true` preflight, `--help` or `--version`) the
+shim runs `bwrap --unshare-user --ro-bind / / /bin/true` with `LC_ALL=C` and
+prints the hint when the probe fails with EACCES (`Permission denied`),
+whatever bubblewrap's wording around it (pipeline #331). An EPERM failure
+(`Operation not permitted`, for example user namespaces not allowed) gets no
+hint. The probe does not replay Codex's arguments, which can name descriptors
+that bubblewrap consumes (`--ro-bind-data`), and it is not cached: it takes a
+few milliseconds per command.
+
 The hint changes nothing else. To run the sandbox, provision the profiles below
 for this container; on the HA add-on, the Supervisor's policy stays as it is.
 

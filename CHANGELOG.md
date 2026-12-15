@@ -5,6 +5,19 @@ Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)
 映像，小主機要 10–15 分鐘）。只改單元檔、腳本或文件的變更記在「未發版」段落，不升版號。這個檔案從 2026-12-09
 開始記錄，更早的變更請看 git 紀錄與 PR。
 
+## 4.139.1-14
+
+- Codex 沙箱提示（4.139.1-13 起）不再依賴 bubblewrap 錯誤訊息的確切文字。每次 Codex 要在沙箱裡執行指令前，
+  shim 先跑一個很小的 bubblewrap 測試（`LC_ALL=C`）；只要測試失敗、訊息裡有「Permission denied」（EACCES）
+  就顯示提示，不管 bubblewrap 前後怎麼寫。EPERM（例如不允許 user namespace）仍不提示。測試不快取。
+- `bwrap --help`、`bwrap --version` 與不帶參數的呼叫不再跑這個測試，也不會印提示。
+- 呼叫端的 `LC_ALL` 指定的 locale 沒有安裝時，這個測試不會在指令的錯誤輸出多加自己的警告行。
+- 提示文字、bubblewrap 自己的錯誤、指令輸出與結束碼都不變。shim 與 HA 外掛（0.1.24）、PaaS（`paas-odoo-ci`）
+  逐位元相同（PARITY_CONTRACT §2.4 共用檔，sha256 `cc147b45…`）；`PARITY_CONTRACT.md` 維持 1.5，§9 新增一筆
+  變更控管偏差紀錄。
+- 映像內容改變，`VERSION` 升為 `4.139.1-14`，`quadlet/code-server.container` 的 `Image=` 同步。下方「未發版」
+  段落的單元檔、腳本與文件變更也隨這一版一起發布。
+
 ## 未發版（4.139.1-13 之後）
 
 - Settings engine 2.0.5 (Woow_cockpit release 2026.12.12.2, commit `6cb2ca08b58e2d4d27f44c7518c0da51796421b4`; byte-identical, pinned by SHA-256): extra environment variables also refuse other spellings of a protected name, i.e. another case or extra `__` around it (`tz`, `__CODE_SERVER_TZ__`, `npm_config_prefix`); names refused before keep the same error, and `config/settings.json` is unchanged. Requires Cockpit 2026.12.12.2 or later for bound replay: older Cockpit binds replays only for engines 2.0.3 and 2.0.4.
@@ -38,3 +51,10 @@ Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)
 - 映像內容不變，`VERSION` 仍是 `4.139.1-13`。
 - `PARITY_CONTRACT.md` 不變：時區預設仍是 §2.3 釘選的 `Asia/Taipei`；改成其他時區是那台主機自己的選擇（HA
   外掛與 PaaS 也都能改時區）。
+
+## 4.139.1-13（#35）
+
+- 容器的安全政策（例如 Docker 預設的 AppArmor profile）擋掉 bubblewrap 需要的 mount 時，沙箱裡的 Codex 指令
+  錯誤開頭會多一行，說明原因與該讀哪份文件（`security/codex/README.md`）。
+- bubblewrap 自己的錯誤、指令輸出與結束碼不變；沙箱正常或因其他原因失敗時不多印任何東西。
+- bwrap shim 與 HA 外掛（0.1.20）、PaaS 逐位元相同（PARITY_CONTRACT §2.4 共用檔）。
