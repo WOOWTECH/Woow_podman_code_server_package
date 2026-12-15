@@ -53,6 +53,9 @@ jobs:
       - name: Persistent IDE settings merge preserves user changes
         run: tests/merge-settings.sh
 
+      - name: Git author defaults in the terminal and Pi
+        run: python3 -I -B tests/git-identity.py
+
       # The Cockpit settings page contract (engine 2.0.2, config/settings.json, scripts/settings.py),
       # against a throw-away home and PATH doubles of systemctl, systemd-run and podman.
       - name: App settings contract (protocol v2)

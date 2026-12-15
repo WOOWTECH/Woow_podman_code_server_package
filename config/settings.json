@@ -54,8 +54,31 @@
       "env": "CODE_SERVER_LOG_LEVEL"
     },
     {
+      "key": "git_user_name",
+      "label": "Git 作者名稱",
+      "description": "選填，最多 100 字。供這個 code-server 容器的終端機與 Pi 提交時使用。清空可沿用原設定，儲存後會重新啟動 code-server。",
+      "type": "text",
+      "maxlength": 100,
+      "pattern": "[^\"\\\\;#<>]+",
+      "allow_chars": " '$%`",
+      "env": "CODE_SERVER_GIT_USER_NAME",
+      "storage": {"kind": "env", "file": ".config/woow-code-server/woow-code-server-extra.env"},
+      "apply": "runtime",
+      "restart": ["code-server.service"]
+    },
+    {
+      "key": "git_user_email",
+      "label": "Git 作者 Email",
+      "description": "選填，供這個容器提交時使用。個人與專案 Git 設定優先。清空可沿用原設定，儲存後會重新啟動 code-server。",
+      "type": "email",
+      "env": "CODE_SERVER_GIT_USER_EMAIL",
+      "storage": {"kind": "env", "file": ".config/woow-code-server/woow-code-server-extra.env"},
+      "apply": "runtime",
+      "restart": ["code-server.service"]
+    },
+    {
       "key": "pi_default_provider",
-      "label": "pi 預設 provider",
+      "label": "pi 預設供應商",
       "description": "只在這個部署的 pi 還沒有 settings.json（也就是還沒 `pi login` 過）時套用。pi 登入後會自己改寫 settings，所以這只是首次啟動的預設值，不是永久覆蓋。Podman 版在第一次安裝時決定，安裝後唯讀（之後在 pi 裡用 /model 切換）；「重設 pi 狀態」後也用這個值重新建立。例：`openai-codex`。",
       "type": "text",
       "maxlength": 128,

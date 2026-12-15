@@ -47,7 +47,7 @@ ENV_REL = MANIFEST['env_file']
 ENV_EXAMPLE = REPO / 'config/woow-code-server.env.example'
 EXTRA = '.config/woow-code-server/woow-code-server-extra.env'
 EXTRA_FILES = {EXTRA: ''}                 # install.sh creates it empty next to the env file
-FIELDS = ['timezone', 'log_level', 'pi_default_provider', 'pi_default_model', 'config_path', 'tailscale',
+FIELDS = ['timezone', 'log_level', 'git_user_name', 'git_user_email', 'pi_default_provider', 'pi_default_model', 'config_path', 'tailscale',
           'tailscale_hostname', 'tailscale_authkey', 'env_vars']  # in manifest order
 ACTIONS = ['reset-pi-state']
 # One change per apply mode the package uses: (set, confirm, env lines expected afterwards in <file>).
@@ -308,6 +308,34 @@ try:
 
     # ---- code-server specifics ----------------------------------------------------------------------------------
     set_state(systemd_run='record')
+
+    # The identity shares EnvironmentFile= with env_vars, outside its managed block.
+    author = {'git_user_name': "陳 O'Neil", 'git_user_email': 'coder+git@example.test'}
+    for key, bad in (('git_user_name', 'x<y>'), ('git_user_name', 'x' * 101),
+                     ('git_user_email', 'no-domain'), ('git_user_email', 'invalid@example.test\\n[user]')):
+        code, answer, _ = settings('apply', request={'set': {key: bad}})
+        check(code == 1, f'bad identity accepted: {key}')
+    for character in ('\u0085', '\u200B', '\u2028', '\u2029', '\u202E', '\U000E0001'):
+        request = {'set': {'git_user_name': 'A' + character + 'B'}}
+        code, answer, _ = settings('apply', request=request)
+        check(code == 1 and answer['code'] == 'control-chars', 'invisible Git name accepted')
+    for key in author:
+        code, answer, _ = settings('apply', request={'set': {'env_vars': [{'name': 'CODE_SERVER_' + key.upper(), 'value': 'x'}]}})
+        check(code == 1 and answer['code'] == 'env-reserved', f'duplicate {key} accepted')
+    extra = [{'name': 'GIT_AUTHOR_NAME', 'value': 'Custom Override'}]
+    for changes, expected in ((dict(author, env_vars=extra), author),
+                              ({'git_user_name': ''}, dict(author, git_user_name='')),
+                              ({'git_user_email': ''}, dict.fromkeys(author, ''))):
+        code, answer, _ = settings('apply', request={'set': changes})
+        check(code == 0, f'identity apply: {answer}')
+        expect_background(answer, install=False, restart=['code-server.service'])
+        code, page, _ = settings('get')
+        check(code == 0 and 'problems' not in page, 'Git defaults broke settings')
+        check({k: page['values'][k] for k in author} == expected, 'wrong Git defaults')
+        check(page['values']['env_vars'] == extra, 'custom variables changed')
+        expect_lines({EXTRA: ['GIT_AUTHOR_NAME=Custom Override'] +
+                      ['CODE_SERVER_' + k.upper() + '=' + v for k, v in expected.items() if v]})
+    print('app-settings: ok: optional Git identity, custom overrides, independent clearing')
 
     # An env file from before CODE_SERVER_TZ / CODE_SERVER_LOG_LEVEL (the dry-run fixture of a real host) reads back
     # what the unit always had, without a "problem".
