@@ -148,11 +148,12 @@ PaaS 對齊。頁面以這個帳號執行 [`scripts/settings.py`](scripts/settin
   單元或映像固定的變數（`TZ`、`LANG`、`PI_*`、`CLAUDE_CONFIG_DIR`、`CODEX_*`、`NPM_CONFIG_PREFIX`、
   `CODE_SERVER_*`、`XDG_*` 等）以及會繞過或弄壞登入閘、連接埠與啟動流程的 `PORT`、`VSCODE_OPTIONS`、
   `DOCKER_USER`、`ENTRYPOINTD`。
-- **維護動作「重設 pi 狀態（一次性）」**執行 [`scripts/reset-pi-state.sh`](scripts/reset-pi-state.sh)：刪除並重建
-  pi 狀態 volume `woow-code-server-pi-data`（`/data/pi-agent`：pi、Claude Code、Codex 的登入、sessions、
-  skills、共用 MCP 設定、模型設定，以及用 `--prefix /data/pi-agent/npm-global` 裝的 npm 工具），與 HA 外掛的
-  `reset_pi_state` 範圍相同。code-server 執行中時會先停止、清空後再啟動並重新初始化；停止中則維持停止，下次
-  啟動時才初始化。工作區、IDE 設定與擴充套件、登入密碼、Tailscale 狀態都不受影響。無法復原，需要時先跑 `scripts/backup.sh`。
+- **維護動作「重設 pi 狀態（一次性）」** 會執行 [`scripts/reset-pi-state.sh`](scripts/reset-pi-state.sh)，刪除並重建
+  `woow-code-server-pi-data` 儲存卷。**`/data/pi-agent` 內的資料會永久刪除，無法復原。請先用 `scripts/backup.sh` 備份。**
+  清除範圍包括 pi、Claude Code 和 Codex 的登入狀態、對話紀錄（sessions）、skills、共用 MCP 設定、模型設定，
+  以及安裝在 `/data/pi-agent/npm-global` 的 npm 工具。執行中的 code-server 會先停止，重設後再啟動並初始化。
+  若 code-server 已停止，重設仍會清除資料。服務會維持停止，下次啟動時才初始化。之後需重新登入各工具。
+  工作區檔案、IDE 設定與擴充套件、code-server 登入密碼及 Tailscale 狀態都會保留。
 - AI 供應商金鑰與 Git Token 不在設定頁（三平台決定：只有 PaaS 提供）：在 IDE 終端機執行 `pi login`、
   `claude`、`codex login --device-auth` 登入。登入密碼也不在設定頁：用 `scripts/show-password.sh` 查看、
   `scripts/install.sh --rotate-password` 輪替。
