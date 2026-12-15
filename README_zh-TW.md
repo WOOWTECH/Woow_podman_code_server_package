@@ -132,12 +132,17 @@ PaaS 對齊。頁面以這個帳號執行 [`scripts/settings.py`](scripts/settin
 |---|---|---|
 | 時區 | `CODE_SERVER_TZ` | 重新執行安裝程式並重新啟動 code-server |
 | 日誌等級 | `CODE_SERVER_LOG_LEVEL` | 同上 |
+| Git 作者名稱／Git 作者 Email | `woow-code-server-extra.env` 內的 `CODE_SERVER_GIT_USER_NAME`／`CODE_SERVER_GIT_USER_EMAIL` | 重新啟動執行中的 code-server |
 | pi 預設 provider／模型 | `PI_DEFAULT_PROVIDER`／`PI_DEFAULT_MODEL` | 只在第一次安裝前可改，安裝後唯讀 |
 | 進階：工作目錄 | `CODE_SERVER_WORKSPACE` | 重新執行安裝程式並重新啟動 code-server（要再次確認） |
 | 進階：Tailscale 前門、節點名稱 | `CODE_SERVER_TAILSCALE`、`CODE_SERVER_TS_HOSTNAME` | 重新執行安裝程式（改名要再次確認：tailnet 網址會變） |
 | 進階：Tailscale auth key | podman secret `woow-code-server-ts-authkey` | 重新執行安裝程式；sidecar 開著時會重新啟動 |
 | 進階：額外環境變數 | `~/.config/woow-code-server/woow-code-server-extra.env` | 重新啟動 code-server |
 
+- **Git 作者名稱與 Email** 從映像 `4.139.1-15` 起可選填，供容器內的終端機與 Pi 提交時使用。
+  Git 先讀取主機唯讀掛載，再套用這兩個預設值。個人、專案與明確指定的 Git 環境變數優先。
+  清空任一欄即恢復該欄原本的取值方式。這些欄位不動主機 Git 檔案或登入憑證。
+  提交紀錄可能公開姓名與 Email。儲存後會中斷執行中的終端機。
 - **額外環境變數**存在另一個 0600 檔，單元以 `EnvironmentFile=` 讀取（`install.sh` 在檔案不存在時建立空檔）。
   值會顯示在頁面上，所以不能設定看起來是秘密的名稱（`*PASSWORD*`、`*_API_KEY`、`*_TOKEN`），也不能設定
   單元或映像固定的變數（`TZ`、`LANG`、`PI_*`、`CLAUDE_CONFIG_DIR`、`CODEX_*`、`NPM_CONFIG_PREFIX`、

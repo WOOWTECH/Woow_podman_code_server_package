@@ -2,6 +2,14 @@
 # Run migration as the same user as the upstream entrypoint, before the IDE starts.
 set -eu
 eval "$(fixuid -q)"
+# Keep the read-only /etc/gitconfig mount and any explicit Git environment.
+if [ -z "${GIT_CONFIG_SYSTEM+x}" ] &&
+   [ -n "${CODE_SERVER_GIT_USER_NAME:-}${CODE_SERVER_GIT_USER_EMAIL:-}" ]; then
+    GIT_CONFIG_SYSTEM="$(mktemp /tmp/woow-code-server.gitconfig.XXXXXXXX)"
+    /usr/bin/python3 -I -B /usr/local/bin/woow-git-defaults.py \
+        "${CODE_SERVER_GIT_USER_NAME:-}" "${CODE_SERVER_GIT_USER_EMAIL:-}" > "$GIT_CONFIG_SYSTEM"
+    export GIT_CONFIG_SYSTEM
+fi
 /usr/local/bin/pi-seed
 /usr/local/bin/woow-agent-sync
 node /opt/woow-connectors/seed-extensions.mjs || :

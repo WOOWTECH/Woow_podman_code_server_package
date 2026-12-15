@@ -146,12 +146,18 @@ removes it.
 |---|---|---|
 | Timezone | `CODE_SERVER_TZ` | re-runs the installer and restarts code-server |
 | Log level | `CODE_SERVER_LOG_LEVEL` | same |
+| Git author name / email | `CODE_SERVER_GIT_USER_NAME` / `CODE_SERVER_GIT_USER_EMAIL` in `woow-code-server-extra.env` | restarts a running code-server |
 | pi default provider / model | `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` | first install only; read-only afterwards |
 | Advanced: workspace folder | `CODE_SERVER_WORKSPACE` | re-runs the installer and restarts code-server (asks for confirmation) |
 | Advanced: Tailscale front door, node name | `CODE_SERVER_TAILSCALE`, `CODE_SERVER_TS_HOSTNAME` | re-runs the installer (a rename asks for confirmation: the tailnet URL changes) |
 | Advanced: Tailscale auth key | podman secret `woow-code-server-ts-authkey` | re-runs the installer; a running sidecar restarts |
 | Advanced: extra environment variables | `~/.config/woow-code-server/woow-code-server-extra.env` | restarts code-server |
 
+- **Git author defaults** are optional in image `4.139.1-15` or later. The terminal and Pi read the
+  same container defaults after the read-only host mount. Personal and repository Git settings
+  and explicit Git environment overrides still take priority. Clear either field to restore
+  normal Git lookup for it. These fields leave host Git files and login credentials alone.
+  Commits may publish the name and email. Saving interrupts active terminals.
 - **Extra environment variables** live in their own 0600 file that the unit reads with `EnvironmentFile=`
   (`install.sh` creates it empty). The page shows their values, so names that look like secrets
   (`*PASSWORD*`, `*_API_KEY`, `*_TOKEN`) are refused, and so are the variables the unit or the image pins
