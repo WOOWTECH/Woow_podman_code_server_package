@@ -8,7 +8,7 @@ BIN = ROOT / 'rootfs/usr/local/bin'
 
 
 def run(*cmd, env):
-    return subprocess.check_output(cmd, cwd=work, text=True, env=env).strip()
+    return subprocess.check_output(cmd, cwd=work, text=True, env=env, stderr=subprocess.PIPE).strip()
 
 
 def start(name='', email='', system=None):

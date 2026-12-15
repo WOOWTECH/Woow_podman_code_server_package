@@ -315,6 +315,10 @@ try:
                      ('git_user_email', 'no-domain'), ('git_user_email', 'invalid@example.test\\n[user]')):
         code, answer, _ = settings('apply', request={'set': {key: bad}})
         check(code == 1, f'bad identity accepted: {key}')
+    for character in ('\u0085', '\u200B', '\u2028', '\u2029', '\u202E', '\U000E0001'):
+        request = {'set': {'git_user_name': 'A' + character + 'B'}}
+        code, answer, _ = settings('apply', request=request)
+        check(code == 1 and answer['code'] == 'control-chars', 'invisible Git name accepted')
     for key in author:
         code, answer, _ = settings('apply', request={'set': {'env_vars': [{'name': 'CODE_SERVER_' + key.upper(), 'value': 'x'}]}})
         check(code == 1 and answer['code'] == 'env-reserved', f'duplicate {key} accepted')
