@@ -78,7 +78,7 @@
     },
     {
       "key": "pi_default_provider",
-      "label": "pi 預設 provider",
+      "label": "pi 預設供應商",
       "description": "只在這個部署的 pi 還沒有 settings.json（也就是還沒 `pi login` 過）時套用。pi 登入後會自己改寫 settings，所以這只是首次啟動的預設值，不是永久覆蓋。Podman 版在第一次安裝時決定，安裝後唯讀（之後在 pi 裡用 /model 切換）；「重設 pi 狀態」後也用這個值重新建立。例：`openai-codex`。",
       "type": "text",
       "maxlength": 128,

@@ -11,14 +11,19 @@ def run(*cmd, env):
     return subprocess.check_output(cmd, cwd=work, text=True, env=env, stderr=subprocess.PIPE).strip()
 
 
-def start(name='', email='', system=None):
+def start(name='', email='', system=None, *, failure=False, temp=None):
     script = (BIN / 'woow-code-server-entry').read_text()
     startup = script[script.index('# Keep the read-only'):script.index('/usr/local/bin/pi-seed')]
-    startup = startup.replace('/tmp/', f'{work}/').replace('/usr/local/bin/', f'{BIN}/')
+    startup = startup.replace('/tmp/', f'{temp or work}/').replace('/usr/local/bin/', f'{BIN}/')
     env = dict(clean, CODE_SERVER_GIT_USER_NAME=name, CODE_SERVER_GIT_USER_EMAIL=email)
     if system is not None:
         env['GIT_CONFIG_SYSTEM'] = system
-    return run('sh', '-eu', '-c', startup + 'printenv GIT_CONFIG_SYSTEM || :', env=env)
+    result = subprocess.run(['sh', '-eu', '-c', startup + 'printenv GIT_CONFIG_SYSTEM || :'],
+                            env=env, cwd=work, capture_output=True, text=True, check=True)
+    if failure:
+        assert 'Git author defaults unavailable' in result.stderr
+        assert name not in result.stderr and not result.stdout
+    return result.stdout.strip()
 
 
 def settings(name='', email=''):
@@ -59,6 +64,10 @@ with tempfile.TemporaryDirectory() as directory:
                  PI_AGENT_DATA_DIR=str(work / 'pi'))
     base = dict(clean, GIT_CONFIG_SYSTEM=str(mount))
     assert start() == ''
+    # An existing env file can bypass page checks. Neither failure may abort set -eu.
+    assert start('A\u200bB', failure=True) == ''
+    assert start('Valid Author', temp=work / 'missing', failure=True) == ''
+    assert not list(work.glob('woow-code-server.gitconfig.*'))
     run('git', 'init', '-q', env=base)
     check(base, 'Original', 'old@example.test')
     check(settings("陳 O'Neil"), "陳 O'Neil", 'old@example.test')

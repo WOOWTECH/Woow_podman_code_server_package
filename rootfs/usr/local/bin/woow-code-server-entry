@@ -5,10 +5,18 @@ eval "$(fixuid -q)"
 # Keep the read-only /etc/gitconfig mount and any explicit Git environment.
 if [ -z "${GIT_CONFIG_SYSTEM+x}" ] &&
    [ -n "${CODE_SERVER_GIT_USER_NAME:-}${CODE_SERVER_GIT_USER_EMAIL:-}" ]; then
-    GIT_CONFIG_SYSTEM="$(mktemp /tmp/woow-code-server.gitconfig.XXXXXXXX)"
-    /usr/bin/python3 -I -B /usr/local/bin/woow-git-defaults.py \
-        "${CODE_SERVER_GIT_USER_NAME:-}" "${CODE_SERVER_GIT_USER_EMAIL:-}" > "$GIT_CONFIG_SYSTEM"
-    export GIT_CONFIG_SYSTEM
+    if git_layer="$(/usr/bin/mktemp /tmp/woow-code-server.gitconfig.XXXXXXXX)"; then
+        if /usr/bin/python3 -I -B /usr/local/bin/woow-git-defaults.py \
+            "${CODE_SERVER_GIT_USER_NAME:-}" "${CODE_SERVER_GIT_USER_EMAIL:-}" > "$git_layer"; then
+            export GIT_CONFIG_SYSTEM="$git_layer"
+        else
+            /usr/bin/rm -f -- "$git_layer" || :
+        fi
+    fi
+    unset git_layer
+    if [ -z "${GIT_CONFIG_SYSTEM+x}" ]; then
+        echo "Git author defaults unavailable, using existing Git settings" >&2
+    fi
 fi
 /usr/local/bin/pi-seed
 /usr/local/bin/woow-agent-sync
