@@ -172,6 +172,11 @@ removes it.
   code-server is stopped, then started again and seeded; a stopped one stays stopped and is seeded when it
   starts. The workspace, IDE settings and extensions, the login password
   and the tailscale state are untouched. There is no undo: run `scripts/backup.sh` first if it matters.
+- **"Services still waiting for a restart"** lists units whose files changed but that were not restarted yet
+  (for example after `install.sh --no-start`); `scripts/install.sh` restarts them and clears the list. If it
+  names only `code-server-health.service`, an earlier installer left that entry behind and no service needs a
+  restart: on a `4.139.1-15` host run `git pull` and `scripts/install.sh --yes`, then reload the settings on the
+  page. A running code-server is not restarted (one you stopped is started, as by every `install.sh` run).
 - AI provider keys and Git tokens are not on the page (a three-platform decision: only the PaaS service
   offers them): sign in from the IDE terminal with `pi login`, `claude` and `codex login --device-auth`. The
   login password is not on the page either: `scripts/show-password.sh` shows it and
@@ -454,6 +459,8 @@ tests/
   shims/                    podman and systemctl doubles (no container is created)
   app-settings.sh           the settings page contract: engine hash, manifest, get/apply/action/doc (PATH doubles)
   reset-pi-state.sh         "reset pi state" against the doubles: stop, recreate, start again
+  install-pending.sh        install.sh against the doubles: the health check never stays in the
+                            pending-restart list, and a second run restarts nothing
 docs/plans/                dated design decisions for the changes that shaped this package
 .github/workflows/quadlet-ci.yml  vendored lib checksum + dry-run + shellcheck
 .github/workflows/scripts-ci.yml  tests/converge-model.sh, the settings page tests + shellcheck of the test doubles

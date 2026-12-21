@@ -63,3 +63,6 @@ jobs:
 
       - name: Settings page action "reset pi state" against the podman/systemctl doubles
         run: tests/reset-pi-state.sh
+
+      - name: install.sh leaves no pending restart behind, against the podman/systemctl doubles
+        run: tests/install-pending.sh

@@ -157,6 +157,10 @@ PaaS 對齊。頁面以這個帳號執行 [`scripts/settings.py`](scripts/settin
 - AI 供應商金鑰與 Git Token 不在設定頁（三平台決定：只有 PaaS 提供）：在 IDE 終端機執行 `pi login`、
   `claude`、`codex login --device-auth` 登入。登入密碼也不在設定頁：用 `scripts/show-password.sh` 查看、
   `scripts/install.sh --rotate-password` 輪替。
+- **「有服務還在等待重新啟動」** 列的是單元檔已更新、但還沒重新啟動的服務（例如 `install.sh --no-start` 之後）；重新執行
+  `scripts/install.sh` 會重新啟動它們，並清掉提示。如果只列 `code-server-health.service`，那是舊版安裝程式留下的，不需要重新啟動
+  任何服務：已是 `4.139.1-15` 的主機執行 `git pull` 與 `scripts/install.sh --yes` 後，按「重新讀取設定」就會消失，
+  執行中的 code-server 不會重新啟動（刻意停止的會被 `install.sh` 啟動）。
 
 ### 首次使用
 
@@ -414,6 +418,7 @@ tests/
   shims/                    podman 與 systemctl 測試替身（不會建立任何容器）
   app-settings.sh           設定頁合約：引擎雜湊、清單驗證、get/apply/action/doc（PATH 替身）
   reset-pi-state.sh         以測試替身驗證「重設 pi 狀態」的停止、重建與重新啟動
+  install-pending.sh        以測試替身執行 install.sh：等待重新啟動清單不留下健康檢查，重複執行不重啟服務
 docs/plans/                塑造本 package 的設計決策
 .github/workflows/quadlet-ci.yml  vendored 函式庫雜湊 + dry-run + shellcheck
 .github/workflows/scripts-ci.yml  tests/converge-model.sh、設定頁測試與測試替身的 shellcheck

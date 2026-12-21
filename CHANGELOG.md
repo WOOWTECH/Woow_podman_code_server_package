@@ -8,6 +8,11 @@ Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)
 ## 未發版
 
 - 修正 Cockpit 與繁中指南的說明。重設會清除本機 Pi 狀態，原本已停止的 code-server 會維持停止。重設行為不變。
+- 修正 Cockpit 設定頁在安裝後一直顯示「有服務還在等待重新啟動：code-server-health.service」。這個健康檢查由計時器每 30 秒
+  執行一次，不需要重新啟動，`install.sh` 現在會把它從等待清單移除。映像與單元檔都沒有變，所以不升版。
+  已經安裝 `4.139.1-15` 的主機：在套件資料夾執行 `git pull` 與 `scripts/install.sh --yes`，再到設定頁按「重新讀取設定」，
+  提示就會消失，執行中的 code-server 不會重新啟動（刻意停止的 code-server 會被 `install.sh` 啟動）。
+  更舊的版本照平常用 `scripts/upgrade.sh` 升級（升級本身會重新啟動 code-server）。
 
 ## 4.139.1-15
 
