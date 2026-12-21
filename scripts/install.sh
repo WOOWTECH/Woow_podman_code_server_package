@@ -318,6 +318,16 @@ if [[ $DRY == 1 ]]; then
   ql_info "dry-run complete; nothing was changed"
   exit 0
 fi
+# ql_install_files lists every changed unit in pending-restart, and only a unit handed to
+# ql_apply_units leaves that list again. code-server-health.service is never handed to it: it is
+# a oneshot that its timer runs every 30 seconds, so the daemon-reload below is all a changed
+# file needs. Left on the list, the Cockpit settings page would show "waiting for a restart"
+# for ever. This also clears the entry that an earlier install left behind; it restarts nothing.
+pending=${QL_STATE_ROOT:-$HOME/.local/state/woow-quadlet}/$APP/pending-restart
+if [[ -f $pending ]] && grep -qxF code-server-health.service "$pending"; then
+  sed -i '/^code-server-health\.service$/d' "$pending" || ql_die "cannot update $pending"
+  [[ -s $pending ]] || rm -f -- "$pending"
+fi
 # After a Podman reset the generated volume oneshot can still be "active" while the
 # actual volume is gone. Mark it for restart so ql_apply_units recreates it before
 # starting code-server; ordinary re-runs keep their no-restart behavior.
