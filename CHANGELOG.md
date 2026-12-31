@@ -5,7 +5,31 @@ Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)
 映像，小主機要 10–15 分鐘）。只改單元檔、腳本或文件的變更記在「未發版」段落，不升版號。這個檔案從 2026-12-09
 開始記錄，更早的變更請看 git 紀錄與 PR。
 
-## 未發版
+## 4.151.0-1
+
+- code-server 從 4.139.1 升到 **4.151.0**（Code 1.151.0），修正兩個上游安全公告：GHSA-gcvg-jpfh-4xm8（上游 4.141.1
+  修正）與 GHSA-rxmr-m2mw-855x（上游 4.151.0 修正）。基底映像 `docker.io/codercom/code-server:4.151.0`（多架構
+  index `sha256:b38b1610d4571f3d63ef45ee6382ec5737fc333224f3e2e5a10e53bcead028ea`，2026-12-31 讀回；仍是 Debian
+  trixie，ENTRYPOINT、使用者與工作目錄和 4.139.1 相同）。`Containerfile` 照舊只寫標籤、不釘 digest。
+- code-server 自帶、只用來執行 IDE 本身的 Node 從 24.20.0 升到 **24.22.3**（上游 4.141.1 起的 Node 24.22.x 修正
+  Brotli 解壓的遠端執行漏洞，並拒絕壓縮過的請求內容）。pi、Claude Code、Codex 用的系統 Node 22（NodeSource）不變。
+- 上游的 argon2 從 0.44 升到 0.45：升級後原本的登入可能失效，打開 IDE 時要再輸入一次密碼（密碼不變，
+  `scripts/show-password.sh` 照舊可以查）。
+- 登入 cookie 的 `Secure` 旗標改依 `X-Forwarded-Proto`／`Forwarded` 標頭決定。預設只聽 127.0.0.1 的 HTTP 沒有這些
+  標頭，行為和以前一樣；經 tailscale serve 或其他 HTTPS proxy 進來時，proxy 有送 `X-Forwarded-Proto: https` 才會
+  加上 `Secure`（tailscale serve 是否送出尚未確認）。
+- 已知、這版沒有改：`CODE_SERVER_LOG_LEVEL` 設成 `trace` 或 `debug` 時，code-server 會把整份環境變數寫進日誌，
+  和 4.139.1 相同。HA 外掛有遮罩補丁，這個套件沒有；請維持預設的 `info`。
+- Code 1.151 會把 IDE volume 裡的狀態（`User/globalStorage/state.vscdb` 等）轉成新格式。`scripts/upgrade.sh` 升級失敗時
+  會自動換回升級前的映像與單元檔，但不會還原 volume；舊版讀新格式狀態沒有驗證過，需要時用升級前的備份
+  （`scripts/restore.sh`）還原。
+- 映像內容改變，`VERSION` 升為 `4.151.0-1`（code-server 版本換了，套件修訂從 1 重新算），
+  `quadlet/code-server.container` 的 `Image=` 同步。下方「未發版（4.139.1-15 之後）」段落的設定引擎 2.0.8 與文件
+  修正也隨這一版一起發布。
+- `PARITY_CONTRACT.md` 升為 1.8：§2.1 `CODE_SERVER_VERSION` 改為 4.151.0（Code 1.151.0）、P01 同步，三個 repo 同一天
+  開 PR（§8）。
+
+## 未發版（4.139.1-15 之後）
 
 - 設定引擎 2.0.8（與 Woow_cockpit `app-settings/` 逐位元組相同，測試釘選 SHA-256）：設定變更的 `try-restart` 回報成功後，再觀察服務 15 秒；服務在這段時間停止、失敗，或被 systemd 反覆重新啟動（例如新設定讓應用一啟動就結束），也算套用失敗並自動回退（2.0.7 看不到這種情況）。有服務重新啟動的套用因此多花約 15 秒。設定頁「等待重新啟動」的提示不再列出主機上沒有的服務，也不列計時器執行的一次性工作。從 2.0.5 升上來，一併帶入 2.0.6–2.0.7：首次安裝欄位的保護（2.0.6）、secret 還不存在時 `podman secret create` 不加 `--replace`（podman 4.9.3 會拒絕），以及背景套用失敗時把這次改過的 env 鍵改回原值並重新套用、頁面顯示「已回退」（2.0.7）。需要認得引擎 2.0.8 的 Cockpit（`BOUND_REPLAY_ENGINES` 含 2.0.8），請先更新 Cockpit 再更新這個套件。映像與單元檔都沒有變，所以不升版。
 - 修正 Cockpit 與繁中指南的說明。重設會清除本機 Pi 狀態，原本已停止的 code-server 會維持停止。重設行為不變。

@@ -1,7 +1,7 @@
 # Woow code-server — browser IDE with the pi coding agent + ACP client wired in.
 #
-# Starts from the upstream codercom/code-server image (Debian slim, Node 18 baked
-# in) and adds:
+# Starts from the upstream codercom/code-server image (Debian trixie; the IDE
+# runs on code-server's own bundled Node, 24.22.3 in 4.151.0) and adds:
 #   - Node 22.x from nodesource. code-server ships with a bundled Node used
 #     only for the IDE process itself; the pi CLI runs as a subprocess and
 #     needs a >=22 runtime, so we install a system Node next to the bundled one.
@@ -22,7 +22,7 @@
 # seeded from /opt/pi-agent-skel at build time — first run needs one
 # `pi login` inside this container (see README "First run").
 
-ARG CODE_SERVER_VERSION=4.139.1
+ARG CODE_SERVER_VERSION=4.151.0
 FROM docker.io/library/node:22.23.2-bookworm-slim AS connector-vsix
 WORKDIR /build/extensions
 RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
