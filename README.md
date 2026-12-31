@@ -125,7 +125,7 @@ container and an unchanged one does not.
 | `CODE_SERVER_HOST_BIN` | `%h/.local/bin` | Mounted read-only at `/mnt/host-local-bin`, first on `PATH`. |
 | `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` | `openai-codex` / `gpt-5.6-sol` | Seeded into pi's `settings.json` only when it is absent (the first start, or after "reset pi state"). |
 | `CODE_SERVER_TZ` | `Asia/Taipei` | The container's `TZ` (an IANA name). `Asia/Taipei` is the default `PARITY_CONTRACT.md` §2.3 pins on all three platforms; another zone is this host's own choice (parity check P06 assumes the default). |
-| `CODE_SERVER_LOG_LEVEL` | `info` | code-server's own log level (the container's `LOG_LEVEL`): `trace`, `debug`, `info`, `warn` or `error`. `info` is what code-server uses when nothing is set. |
+| `CODE_SERVER_LOG_LEVEL` | `info` | code-server's own log level (the container's `LOG_LEVEL`): `trace`, `debug`, `info`, `warn` or `error`. `info` is what code-server uses when nothing is set. Since 4.151.0-1, `debug` and `trace` log variable names instead of environment values, and no password or terminal content (`patches/patch-code-server-log-secrets.mjs`); they are still very detailed, so read such a log before you share it. |
 | `CODE_SERVER_TAILSCALE` | `no` | `yes` installs the optional sidecar below (`--with-tailscale`). |
 | `CODE_SERVER_TS_HOSTNAME` | `woow-code-server` | The tailnet node name of that sidecar. |
 

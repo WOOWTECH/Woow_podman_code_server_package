@@ -18,8 +18,17 @@ Woow_podman_code_server_package 的變更。版本號就是 [`VERSION`](VERSION)
 - 登入 cookie 的 `Secure` 旗標改依 `X-Forwarded-Proto`／`Forwarded` 標頭決定。預設只聽 127.0.0.1 的 HTTP 沒有這些
   標頭，行為和以前一樣；經 tailscale serve 或其他 HTTPS proxy 進來時，proxy 有送 `X-Forwarded-Proto: https` 才會
   加上 `Secure`（tailscale serve 是否送出尚未確認）。
-- 已知、這版沒有改：`CODE_SERVER_LOG_LEVEL` 設成 `trace` 或 `debug` 時，code-server 會把整份環境變數寫進日誌，
-  和 4.139.1 相同。HA 外掛有遮罩補丁，這個套件沒有；請維持預設的 `info`。
+- **日誌遮罩（和 HA 外掛 0.1.28 同一支補丁）：** `CODE_SERVER_LOG_LEVEL` 設成 `trace` 或 `debug` 時，code-server
+  原本會把整份環境變數（含額外環境變數的值）、啟動參數（含登入密碼）和終端機裡打的、顯示的內容寫進日誌。映像建置時
+  現在會套用 `patches/patch-code-server-log-secrets.mjs`（與 HA 外掛逐位元相同）：環境變數只記名稱；啟動參數裡的
+  `password`、`hashed-password`、`github-auth` 顯示成 `<redacted>`；OAuth 登入的 token 請求只記欄位名稱；設定資料庫
+  （`trace` 加上 `VSCODE_TRACE_STORAGE`）只記指令和項目名稱；終端機程序最多只記 `info`。補丁只認 code-server
+  4.151.0，每一行都要剛好比對到一次，否則建置失敗（`tests/code-server-log-secrets.test.mjs`）。`trace`、`debug`
+  仍然很詳細（檔案路徑、擴充功能自己印的內容），只在除錯時用，分享日誌前先看過。
+- **4.139.1-14 到 4.139.1-15 期間把日誌等級設成 `trace` 或 `debug` 過的主機請處理：** 用
+  `scripts/install.sh --rotate-password` 換登入密碼，換掉當時額外環境變數裡的機密，以及在終端機裡打過或顯示過的
+  機密。升級不會清掉主機 journal 裡的舊紀錄（`podman logs`、`journalctl --user`）；容器裡的 IDE 日誌檔不在 volume
+  上，容器重建後就沒有了。
 - Code 1.151 會把 IDE volume 裡的狀態（`User/globalStorage/state.vscdb` 等）轉成新格式。`scripts/upgrade.sh` 升級失敗時
   會自動換回升級前的映像與單元檔，但不會還原 volume；舊版讀新格式狀態沒有驗證過，需要時用升級前的備份
   （`scripts/restore.sh`）還原。

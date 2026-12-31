@@ -113,7 +113,7 @@ scripts/install.sh                      # 或：scripts/install.sh --port 8443 -
 | `CODE_SERVER_HOST_BIN` | `%h/.local/bin` | 唯讀掛到 `/mnt/host-local-bin`，排在 `PATH` 最前面。 |
 | `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` | `openai-codex` / `gpt-5.6-sol` | 只有在 pi 的 `settings.json` 不存在時才寫入（第一次啟動，或「重設 pi 狀態」之後）。 |
 | `CODE_SERVER_TZ` | `Asia/Taipei` | 容器的 `TZ`（IANA 時區名稱）。`Asia/Taipei` 是 `PARITY_CONTRACT.md` §2.3 三個平台的共同預設；改成別的時區是這台主機自己的選擇（parity 檢查 P06 以預設時區為準）。 |
-| `CODE_SERVER_LOG_LEVEL` | `info` | code-server 自身的日誌等級（容器的 `LOG_LEVEL`）：`trace`、`debug`、`info`、`warn`、`error`。`info` 就是 code-server 沒設定時的等級。 |
+| `CODE_SERVER_LOG_LEVEL` | `info` | code-server 自身的日誌等級（容器的 `LOG_LEVEL`）：`trace`、`debug`、`info`、`warn`、`error`。`info` 就是 code-server 沒設定時的等級。4.151.0-1 起 `debug`、`trace` 只記環境變數名稱、不記值，也不記密碼和終端機內容（`patches/patch-code-server-log-secrets.mjs`）；這兩個等級還是很詳細，分享日誌前先看過。 |
 | `CODE_SERVER_TAILSCALE` | `no` | 設 `yes` 會安裝下面的選用 sidecar（`--with-tailscale`）。 |
 | `CODE_SERVER_TS_HOSTNAME` | `woow-code-server` | 該 sidecar 的 tailnet 節點名稱。 |
 

@@ -198,6 +198,24 @@ RUN set -eu; \
     | xargs -0 node /opt/patches/fix-unicode-space-paths.mjs; \
     node /opt/patches/f1-verify.mjs
 
+# --- Keep secrets out of code-server's own debug and trace log ------------
+# At debug and trace (CODE_SERVER_LOG_LEVEL, the container's LOG_LEVEL) code-server
+# logs whole environments (at start and for every new terminal), its start
+# arguments (the login password from the code-server-config secret among them)
+# and what is typed and printed in terminals. The patch is the HA add-on's,
+# byte-identical: environments are logged with variable names only, the start
+# arguments without password / hashed-password / github-auth, an OAuth token
+# request with its field names only, the settings database (trace with
+# VSCODE_TRACE_STORAGE) without values, and the terminal process stays at info.
+# /usr/lib/code-server is where the upstream image's .deb puts code-server (its
+# lib/vscode/out files are the same as the release tarball's; checked on 4.151.0).
+# It fails the build on another code-server version or when a line does not match
+# exactly once; the command substitution fails it under `set -e` and the test
+# fails it when the script prints nothing (dash: no pipefail, so no pipe here).
+RUN set -eu; \
+    out=$(node /opt/patches/patch-code-server-log-secrets.mjs /usr/lib/code-server); \
+    test "$out" = 'code-server logs environment variable names only; no terminal content'
+
 # --- npm global prefix, for RUNTIME installs only -------------------------
 # Deliberately declared AFTER pi/pi-acp are installed above, not before.
 #
