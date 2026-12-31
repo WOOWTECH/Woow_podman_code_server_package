@@ -8,7 +8,7 @@
 
 | | |
 |---|---|
-| Version | **1.7 (2026-12-22)** — the HA add-on resets again, with a one-time code (0.1.27), and keeps `home/` (except `home/.pi`) and `omnigent/` like the PaaS; the PaaS leg is code-server chart 0.1.16 (published; the platform button followed with platform release f17 later that day); and the reset's description now says that it deletes the git worktrees Agent Connect made, on all three targets. No §2 value changes. Changes are listed in §9. Status sentences updated on 2026-12-27 without a version change (§9). 1.6 (2026-12-19) corrects the record of the one-time pi-state reset: the PaaS leg needs code-server chart **0.1.15** (the published chart 0.1.14 has no `maintenance` support), the HA reset has been unavailable since add-on 0.1.22, and podman has shipped its action since package 4.139.1-14; and makes the three copies one identical file again. No §2 value changes. Changes are listed in §9. 1.5 (2026-12-09) recorded the one-time pi-state reset on all three targets: what it removes and keeps (§3), each platform's trigger (§3), checks P53–P55 (§4 K) and what the PaaS additionally keeps (§6), all `GATE` until shipped and observed; and gave the three copies one identical §6. 1.4 (2026-12-02) moved pi to 1.7.0 / pi-acp 0.0.35 in a locked `/opt/woow-pi` install, Claude Code to 2.1.331 / claude-agent-acp 0.114.0, Codex to 0.172.0 / codex-acp 2.12.1, and added the pi `settings.json` migration (`tuiMode`, `gpt-5.5`). 1.3 (2026-11-13) added Codex CLI/ACP as the third agent, deployment-private shared skills and MCP, and common migration checks. Runtime deployment and account authorization are tracked separately; this contract states the required behavior. 1.2 (2026-10-01) made the k3s leg the WOOW PaaS code-server cloud service; 1.1 (2026-09-30) moved the baseline to code-server 4.139.1, pi 0.99.1, pi-acp 0.0.34 and added Claude Code; 1.0 was 2026-09-10. |
+| Version | **1.8 (2026-12-31)** — `CODE_SERVER_VERSION` 4.139.1 → 4.151.0 (Code 1.151.0), which fixes GHSA-gcvg-jpfh-4xm8 and GHSA-rxmr-m2mw-855x; the HA base moves to `hassio-addons/vscode` v8.0.0. §2.1 and P01 change. Changes are listed in §9. 1.7 (2026-12-22) — the HA add-on resets again, with a one-time code (0.1.27), and keeps `home/` (except `home/.pi`) and `omnigent/` like the PaaS; the PaaS leg is code-server chart 0.1.16 (published; the platform button followed with platform release f17 later that day); and the reset's description now says that it deletes the git worktrees Agent Connect made, on all three targets. No §2 value changes. Changes are listed in §9. Status sentences updated on 2026-12-27 without a version change (§9). 1.6 (2026-12-19) corrects the record of the one-time pi-state reset: the PaaS leg needs code-server chart **0.1.15** (the published chart 0.1.14 has no `maintenance` support), the HA reset has been unavailable since add-on 0.1.22, and podman has shipped its action since package 4.139.1-14; and makes the three copies one identical file again. No §2 value changes. Changes are listed in §9. 1.5 (2026-12-09) recorded the one-time pi-state reset on all three targets: what it removes and keeps (§3), each platform's trigger (§3), checks P53–P55 (§4 K) and what the PaaS additionally keeps (§6), all `GATE` until shipped and observed; and gave the three copies one identical §6. 1.4 (2026-12-02) moved pi to 1.7.0 / pi-acp 0.0.35 in a locked `/opt/woow-pi` install, Claude Code to 2.1.331 / claude-agent-acp 0.114.0, Codex to 0.172.0 / codex-acp 2.12.1, and added the pi `settings.json` migration (`tuiMode`, `gpt-5.5`). 1.3 (2026-11-13) added Codex CLI/ACP as the third agent, deployment-private shared skills and MCP, and common migration checks. Runtime deployment and account authorization are tracked separately; this contract states the required behavior. 1.2 (2026-10-01) made the k3s leg the WOOW PaaS code-server cloud service; 1.1 (2026-09-30) moved the baseline to code-server 4.139.1, pi 0.99.1, pi-acp 0.0.34 and added Claude Code; 1.0 was 2026-09-10. |
 | Baseline | `Woow_podman_code_server_package` @ `2df94fc` — parity is levelled **UP** to this feature set |
 | Targets | `Woow_podman_code_server_package`, `Woow_ha_code_server_add_on`, `Woow_k3s_code_server_package` (since 1.2 a read-only mirror of the WOOW PaaS code-server cloud service; source of truth on the internal Gitea) |
 | Authority | Where this file and a recon report, a README, or `docs/K3S_BLUEPRINT.md` disagree, **this file wins.** `docs/K3S_BLUEPRINT.md` is stale (StatefulSet / ingress-nginx / oauth2-proxy / Velero) and is superseded here by the realized `Woow_k3s_pi_agent_package` + `opendesign-2.0.0` house style. |
@@ -39,7 +39,7 @@ These are identical on every platform. A target that cannot reach one of these v
 
 | Key | Value | Notes |
 |---|---|---|
-| `CODE_SERVER_VERSION` | `4.139.1` | Code `1.139.1`. Matches the HA base `hassio-addons/vscode` v7.2.0, which ships 4.139.1 (its Dockerfile `CODE_SERVER_VERSION`). |
+| `CODE_SERVER_VERSION` | `4.151.0` | Code `1.151.0`. Matches the HA base `hassio-addons/vscode` v8.0.0, which ships 4.151.0 (its Dockerfile `CODE_SERVER_VERSION`). |
 | `PI_CODING_AGENT_VERSION` | `1.7.0` | npm `@earendil-works/pi-coding-agent@1.7.0` (1.4), installed with `npm ci` from the shared `/opt/woow-pi/package.json` + `package-lock.json` (§2.4), separate from the Codex lockfile; `/usr/local/bin/pi` links into it. `patches/fix-unicode-space-paths.mjs` patches the `path-utils.js` module and the bundle chunk the CLI runs. Bumping it is a three-repo operation on the same Asia/Taipei day (§8). |
 | `PI_ACP_VERSION` | `0.0.35` | npm `pi-acp@0.0.35` (1.4), same `/opt/woow-pi` lockfile; `/usr/local/bin/pi-acp` links into it. 0.0.x — expect churn; pin hard. |
 | `CLAUDE_CODE_VERSION` | `2.1.331` | npm `@anthropic-ai/claude-code@2.1.331` (1.4; the npm `stable` tag on the day of the bump) (native binary via its optionalDependencies). Installed in npm's default prefix like pi. Self-update off (`DISABLE_AUTOUPDATER=1`). |
@@ -209,7 +209,7 @@ BASE=https://paas-cs-<workspace>-<id>.woowtech.io
 
 | # | Assertion | Command | Expected |
 |---|---|---|---|
-| P01 | code-server version | `CX code-server --version \| head -1` | starts `4.139.1`, contains `with Code 1.139.1` |
+| P01 | code-server version | `CX code-server --version \| head -1` | starts `4.151.0`, contains `with Code 1.151.0` |
 | P02 | pi version | `CX pi --version` | `1.7.0` exactly |
 | P03 | pi-acp on PATH | `CX sh -c 'command -v pi-acp'` | non-empty |
 | P04 | pi-acp version | `CX jq -r .version /opt/woow-pi/node_modules/pi-acp/package.json` | `0.0.35` exactly (1.4: no longer a global npm package) |
@@ -447,7 +447,7 @@ Reason: the wrapper contract (`pi-code`, `pi.sh`, the `~/.pi` symlink) all hardc
 
 ### 5.2 `Woow_ha_code_server_add_on` — new, layered
 
-Layer on `ghcr.io/hassio-addons/vscode/{arch}:7.2.0` so HA ingress, s6-rc, the `ha` CLI, oh-my-zsh and the 8 vendored extensions keep working untouched. Add: Node 22, pi, pi-acp, the ACP extension into the *builtin* extensions dir, the three shared rootfs files, one s6 oneshot (`init-woow`) that seeds the store, `jq`-merges the seven settings keys and publishes the PI_* env into `/run/s6/container_environment/`, and one dependency edge so it runs before `init-code-server`.
+Layer on `ghcr.io/hassio-addons/vscode/{arch}:8.0.0` so HA ingress, s6-rc, the `ha` CLI, oh-my-zsh and the 8 vendored extensions keep working untouched. Add: Node 22, pi, pi-acp, the ACP extension into the *builtin* extensions dir, the three shared rootfs files, one s6 oneshot (`init-woow`) that seeds the store, `jq`-merges the seven settings keys and publishes the PI_* env into `/run/s6/container_environment/`, and one dependency edge so it runs before `init-code-server`.
 Reason: the entire pi wiring today lives in unversioned supervisor options (`packages` + 7 `init_commands`) that vanish on any options reset, install network failures abort the whole add-on, and the install is unpinned so it froze at pi 0.74.2 forever.
 **Do not** copy the pi-agent add-on's `nginx.conf`. code-server emits relative URLs and needs no prefix rewriting; that shim also stubs out `navigator.serviceWorker`, which would guarantee a blank chat panel (P37).
 
@@ -512,6 +512,12 @@ Never bump one target alone. The old lockstep rationale ("the shared volume sche
 ---
 
 ## 9. Contract changelog
+
+### 1.8 — 2026-12-31
+
+- `CODE_SERVER_VERSION` 4.139.1 → **4.151.0** (Code 1.151.0; the HA base `hassio-addons/vscode` moves 7.2.0 → 8.0.0, released 2026-12-30, which ships 4.151.0). 4.151.0 fixes the upstream advisories GHSA-gcvg-jpfh-4xm8 (fixed in 4.141.1) and GHSA-rxmr-m2mw-855x (fixed in 4.151.0). The Node bundled with code-server, which runs only the IDE, moves 24.20.0 → 24.22.3; `NODE_MAJOR` (22, the Node the agents run on) is unchanged.
+- P01 expects `4.151.0` and `with Code 1.151.0`; §5.2 names the 8.0.0 base.
+- No other §2 value changes.
 
 ### 1.7 — 2026-12-22
 
