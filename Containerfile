@@ -216,6 +216,20 @@ RUN set -eu; \
     out=$(node /opt/patches/patch-code-server-log-secrets.mjs /usr/lib/code-server); \
     test "$out" = 'code-server logs environment variable names only; no terminal content'
 
+# --- What the image really runs -------------------------------------------
+# The patch above only reads package.json. Ask the code-server binary itself
+# (PARITY_CONTRACT P01, and the commit P32/P34 build their path from) and the
+# bundled Node the IDE process runs on. Update these with CODE_SERVER_VERSION.
+# Output goes to a file first: dash has no pipefail, and grep -x then needs
+# the whole line to match. CODE_SERVER_CONFIG=/dev/null: without it code-server
+# writes ~/.config/code-server/config.yaml (a random password) even for --version.
+RUN set -eu; \
+    CODE_SERVER_CONFIG=/dev/null code-server --version > /tmp/cs-version; cat /tmp/cs-version; \
+    grep -qxF '4.151.0 65ea9ef6762a592e3cf1bf0d5ca810d8d86b86f4 with Code 1.151.0' /tmp/cs-version; \
+    /usr/lib/code-server/lib/node --version > /tmp/cs-node; cat /tmp/cs-node; \
+    grep -qxF 'v24.22.3' /tmp/cs-node; \
+    rm -f /tmp/cs-version /tmp/cs-node
+
 # --- npm global prefix, for RUNTIME installs only -------------------------
 # Deliberately declared AFTER pi/pi-acp are installed above, not before.
 #

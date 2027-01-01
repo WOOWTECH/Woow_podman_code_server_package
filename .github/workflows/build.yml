@@ -96,12 +96,33 @@ jobs:
           file: Containerfile
           platforms: linux/${{ matrix.arch }}
           push: ${{ github.event_name != 'pull_request' }}
+          # PRs keep the amd64 image in the runner's docker for the smoke step below.
+          load: ${{ github.event_name == 'pull_request' && matrix.arch == 'amd64' }}
           tags: ${{ steps.tags.outputs.tags }}
           build-args: |
             BUILD_VERSION=${{ github.event.release.tag_name || github.sha }}
             BUILD_DATE=${{ github.event.repository.updated_at }}
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+
+      # PRs only, amd64 only: no registry login, nothing is pushed. The built image runs in a
+      # throwaway rootless podman container (keep-id, the config secret, named volumes, as the
+      # quadlet runs it) and the parity suites check it: health, login gate, versions, agents,
+      # pi store, toolchain. See tests/ci-image-smoke.sh.
+      - name: Runtime smoke of the built image (PR, amd64)
+        if: github.event_name == 'pull_request' && matrix.arch == 'amd64'
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          IMG="${{ steps.tags.outputs.base }}:main-${GITHUB_SHA::7}"
+          command -v podman >/dev/null || { sudo apt-get update && sudo apt-get install -y podman; }
+          podman --version
+          # A user manager for podman's rootless healthcheck timers (the script also checks actively).
+          sudo loginctl enable-linger "$(id -un)" || true
+          for _ in $(seq 1 10); do [ -d "/run/user/$(id -u)" ] && break; sleep 1; done
+          docker save "$IMG" | podman load
+          podman image exists "$IMG" || { podman images; exit 1; }
+          tests/ci-image-smoke.sh "$IMG"
 
   release-assets:
     needs: build
