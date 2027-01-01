@@ -7,7 +7,7 @@ Agent Connect 與 Omnigent 插件、三站配對及連線設定見 [CONNECTORS.m
 
 [![Podman](https://img.shields.io/badge/Podman-%E2%89%A54.9%20rootless-892CA0)](https://podman.io)
 [![Quadlet](https://img.shields.io/badge/units-Quadlet%20%2B%20systemd-orange)](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html)
-[![code-server](https://img.shields.io/badge/code--server-4.139.1-blueviolet)](https://github.com/coder/code-server)
+[![code-server](https://img.shields.io/badge/code--server-4.151.0-blueviolet)](https://github.com/coder/code-server)
 [![pi-coding-agent](https://img.shields.io/badge/pi--coding--agent-1.7.0-blue)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 [![ACP](https://img.shields.io/badge/ACP%20client-formulahendry.acp--client%400.2.0-green)](https://open-vsx.org/extension/formulahendry/acp-client)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -33,7 +33,7 @@ cross-platform contract.
 | | |
 |---|---|
 | **UI** | `http://127.0.0.1:18443` — password-gated, loopback by default (SSH forward, optional tailscale sidecar, or a proxy on the same host) |
-| **IDE** | VS Code (via code-server 4.139.1), OpenVSX extensions |
+| **IDE** | VS Code (via code-server 4.151.0), OpenVSX extensions |
 | **Agent** | pi 1.7.0 available in the ACP right-side chat panel, and as `pi` on the terminal PATH |
 | **Claude Code** | Claude Code 2.1.331: `claude` on the terminal PATH, a second **Claude Code** agent in the ACP chat panel (`claude-agent-acp` 0.114.0), and the official extension. One `claude` login (or `ANTHROPIC_API_KEY`) serves all three; its state lives in `/data/pi-agent/claude` on the pi volume |
 | **Codex** | Codex CLI 0.172.0 in the terminal and `codex-acp` 2.12.1 as a separate ACP sidebar agent. One `codex login` serves both; its private state is backed up under `/data/pi-agent/codex` (`CODEX_HOME`). Pi's `openai-codex` login remains separate. |
@@ -125,7 +125,7 @@ container and an unchanged one does not.
 | `CODE_SERVER_HOST_BIN` | `%h/.local/bin` | Mounted read-only at `/mnt/host-local-bin`, first on `PATH`. |
 | `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` | `openai-codex` / `gpt-5.6-sol` | Seeded into pi's `settings.json` only when it is absent (the first start, or after "reset pi state"). |
 | `CODE_SERVER_TZ` | `Asia/Taipei` | The container's `TZ` (an IANA name). `Asia/Taipei` is the default `PARITY_CONTRACT.md` §2.3 pins on all three platforms; another zone is this host's own choice (parity check P06 assumes the default). |
-| `CODE_SERVER_LOG_LEVEL` | `info` | code-server's own log level (the container's `LOG_LEVEL`): `trace`, `debug`, `info`, `warn` or `error`. `info` is what code-server uses when nothing is set. |
+| `CODE_SERVER_LOG_LEVEL` | `info` | code-server's own log level (the container's `LOG_LEVEL`): `trace`, `debug`, `info`, `warn` or `error`. `info` is what code-server uses when nothing is set. Since 4.151.0-1, `debug` and `trace` log variable names instead of environment values, and no password or terminal content (`patches/patch-code-server-log-secrets.mjs`); they are still very detailed, so read such a log before you share it. |
 | `CODE_SERVER_TAILSCALE` | `no` | `yes` installs the optional sidecar below (`--with-tailscale`). |
 | `CODE_SERVER_TS_HOSTNAME` | `woow-code-server` | The tailnet node name of that sidecar. |
 

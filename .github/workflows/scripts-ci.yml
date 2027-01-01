@@ -47,6 +47,9 @@ jobs:
       - name: Unicode-space patch refuses partial application
         run: node --test tests/f1-patch.test.mjs
 
+      - name: code-server's debug and trace lines carry no secrets
+        run: node --test tests/code-server-log-secrets.test.mjs
+
       - name: pi-seed settings migration is idempotent and never fails the start
         run: node --test tests/pi-seed-migration.test.mjs
 

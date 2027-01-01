@@ -5,7 +5,7 @@
 
 [![Podman](https://img.shields.io/badge/Podman-%E2%89%A54.9%20rootless-892CA0)](https://podman.io)
 [![Quadlet](https://img.shields.io/badge/units-Quadlet%20%2B%20systemd-orange)](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html)
-[![code-server](https://img.shields.io/badge/code--server-4.139.1-blueviolet)](https://github.com/coder/code-server)
+[![code-server](https://img.shields.io/badge/code--server-4.151.0-blueviolet)](https://github.com/coder/code-server)
 [![pi-coding-agent](https://img.shields.io/badge/pi--coding--agent-1.7.0-blue)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 [![ACP](https://img.shields.io/badge/ACP%20client-formulahendry.acp--client%400.2.0-green)](https://open-vsx.org/extension/formulahendry/acp-client)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -28,7 +28,7 @@ pi 的狀態（登入、sessions、skills、模型設定）**這個部署內部�
 | | |
 |---|---|
 | **UI** | `http://127.0.0.1:18443` — 密碼保護，預設只聽 loopback（SSH port-forward、選用的 tailscale sidecar，或同主機上的 proxy） |
-| **IDE** | code-server 4.139.1，extension 走 OpenVSX |
+| **IDE** | code-server 4.151.0，extension 走 OpenVSX |
 | **Agent** | pi 1.7.0，右側 ACP chat panel 直接可用；terminal PATH 上也有 `pi` |
 | **Claude Code** | Claude Code 2.1.331：terminal 可直接 `claude`；ACP chat panel 多一個 **Claude Code** 代理（`claude-agent-acp` 0.114.0）；另有官方擴充。三者共用一次 `claude` 登入（或 `ANTHROPIC_API_KEY`），狀態放在 pi volume 的 `/data/pi-agent/claude` |
 | **Workspace** | 主機 `~/Desktop` bind-mount 到 `/workspace`——你在編輯器改的檔案主機直接看得到，也還是你的擁有者 |
@@ -113,7 +113,7 @@ scripts/install.sh                      # 或：scripts/install.sh --port 8443 -
 | `CODE_SERVER_HOST_BIN` | `%h/.local/bin` | 唯讀掛到 `/mnt/host-local-bin`，排在 `PATH` 最前面。 |
 | `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` | `openai-codex` / `gpt-5.6-sol` | 只有在 pi 的 `settings.json` 不存在時才寫入（第一次啟動，或「重設 pi 狀態」之後）。 |
 | `CODE_SERVER_TZ` | `Asia/Taipei` | 容器的 `TZ`（IANA 時區名稱）。`Asia/Taipei` 是 `PARITY_CONTRACT.md` §2.3 三個平台的共同預設；改成別的時區是這台主機自己的選擇（parity 檢查 P06 以預設時區為準）。 |
-| `CODE_SERVER_LOG_LEVEL` | `info` | code-server 自身的日誌等級（容器的 `LOG_LEVEL`）：`trace`、`debug`、`info`、`warn`、`error`。`info` 就是 code-server 沒設定時的等級。 |
+| `CODE_SERVER_LOG_LEVEL` | `info` | code-server 自身的日誌等級（容器的 `LOG_LEVEL`）：`trace`、`debug`、`info`、`warn`、`error`。`info` 就是 code-server 沒設定時的等級。4.151.0-1 起 `debug`、`trace` 只記環境變數名稱、不記值，也不記密碼和終端機內容（`patches/patch-code-server-log-secrets.mjs`）；這兩個等級還是很詳細，分享日誌前先看過。 |
 | `CODE_SERVER_TAILSCALE` | `no` | 設 `yes` 會安裝下面的選用 sidecar（`--with-tailscale`）。 |
 | `CODE_SERVER_TS_HOSTNAME` | `woow-code-server` | 該 sidecar 的 tailnet 節點名稱。 |
 

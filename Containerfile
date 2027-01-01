@@ -1,7 +1,7 @@
 # Woow code-server — browser IDE with the pi coding agent + ACP client wired in.
 #
-# Starts from the upstream codercom/code-server image (Debian slim, Node 18 baked
-# in) and adds:
+# Starts from the upstream codercom/code-server image (Debian trixie; the IDE
+# runs on code-server's own bundled Node, 24.22.3 in 4.151.0) and adds:
 #   - Node 22.x from nodesource. code-server ships with a bundled Node used
 #     only for the IDE process itself; the pi CLI runs as a subprocess and
 #     needs a >=22 runtime, so we install a system Node next to the bundled one.
@@ -22,7 +22,7 @@
 # seeded from /opt/pi-agent-skel at build time — first run needs one
 # `pi login` inside this container (see README "First run").
 
-ARG CODE_SERVER_VERSION=4.139.1
+ARG CODE_SERVER_VERSION=4.151.0
 FROM docker.io/library/node:22.23.2-bookworm-slim AS connector-vsix
 WORKDIR /build/extensions
 RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
@@ -197,6 +197,24 @@ RUN set -eu; \
         -exec grep -lZE 'function (resolveToCwd|normalizeToolPath)\(' {} +; } \
     | xargs -0 node /opt/patches/fix-unicode-space-paths.mjs; \
     node /opt/patches/f1-verify.mjs
+
+# --- Keep secrets out of code-server's own debug and trace log ------------
+# At debug and trace (CODE_SERVER_LOG_LEVEL, the container's LOG_LEVEL) code-server
+# logs whole environments (at start and for every new terminal), its start
+# arguments (the login password from the code-server-config secret among them)
+# and what is typed and printed in terminals. The patch is the HA add-on's,
+# byte-identical: environments are logged with variable names only, the start
+# arguments without password / hashed-password / github-auth, an OAuth token
+# request with its field names only, the settings database (trace with
+# VSCODE_TRACE_STORAGE) without values, and the terminal process stays at info.
+# /usr/lib/code-server is where the upstream image's .deb puts code-server (its
+# lib/vscode/out files are the same as the release tarball's; checked on 4.151.0).
+# It fails the build on another code-server version or when a line does not match
+# exactly once; the command substitution fails it under `set -e` and the test
+# fails it when the script prints nothing (dash: no pipefail, so no pipe here).
+RUN set -eu; \
+    out=$(node /opt/patches/patch-code-server-log-secrets.mjs /usr/lib/code-server); \
+    test "$out" = 'code-server logs environment variable names only; no terminal content'
 
 # --- npm global prefix, for RUNTIME installs only -------------------------
 # Deliberately declared AFTER pi/pi-acp are installed above, not before.
